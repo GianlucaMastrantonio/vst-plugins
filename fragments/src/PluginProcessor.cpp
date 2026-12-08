@@ -303,7 +303,7 @@ void FrammentiProcessor::setStateInformation (const void* data, int sizeInBytes)
     const auto xmlSize = in.readInt64();
     if (xmlSize <= 0 || xmlSize > sizeInBytes) return;
     juce::MemoryBlock xmlData;
-    in.readIntoMemoryBlock (xmlData, (juce::ssize_t) xmlSize);
+    in.readIntoMemoryBlock (xmlData, (std::ptrdiff_t) xmlSize);
     auto root = juce::parseXML (xmlData.toString());
     if (root == nullptr || ! root->hasTagName ("Frammenti")) return;
     const auto flacSize = in.readInt64();
@@ -315,7 +315,7 @@ void FrammentiProcessor::setStateInformation (const void* data, int sizeInBytes)
     if (flacSize > 0 && flacSize <= sizeInBytes)
     {
         juce::MemoryBlock flac;
-        in.readIntoMemoryBlock (flac, (juce::ssize_t) flacSize);
+        in.readIntoMemoryBlock (flac, (std::ptrdiff_t) flacSize);
         juce::FlacAudioFormat fmt;
         std::unique_ptr<juce::AudioFormatReader> reader (fmt.createReaderFor (new juce::MemoryInputStream (flac, true), true));
         if (reader != nullptr && reader->lengthInSamples > 0)
