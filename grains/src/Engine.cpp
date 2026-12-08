@@ -7,6 +7,11 @@
 #include <cstdlib>
 #include <numeric>
 
+// M_PI non c'e' in <cmath> con il compilatore di Windows (MSVC): stesso valore.
+#ifndef M_PI
+#define M_PI 3.14159265358979323846
+#endif
+
 namespace grani
 {
 
