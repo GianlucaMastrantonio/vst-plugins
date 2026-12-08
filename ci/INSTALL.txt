@@ -1,25 +1,28 @@
-Plugins by Gianluca Mastrantonio
-================================
+Plugins by Gianluca Mastrantonio  -  https://gianlucamastrantonio.github.io/side/plugins.html
+==========================================================================================
 
-Burst, Grains, Impulses, Response, Accents, Arpeggio, Bands, Distortions, Echo,
-Glitches, Fragments, Tape, Resonances, Returns, Sines, Spectrum, Terrain, Vowels, Wah.
-The manuals are in the "manuals" folder. After installing, rescan the plugins in
-your DAW. The plugins appear under the manufacturer "Gianluca Mastrantonio".
+There is a folder for each system: macOS, Windows and Linux (in the archives with all the
+plugins of one system, the plugins are directly in the main folder). The manual is the PDF.
+After installing, rescan the plugins in your music software: they appear under the
+manufacturer "Gianluca Mastrantonio".
 
 macOS (11 or later, Apple Silicon and Intel)
 --------------------------------------------
-Copy the .vst3 files to   ~/Library/Audio/Plug-Ins/VST3/
-Copy the AU/*.component   to   ~/Library/Audio/Plug-Ins/Components/
+Copy the .vst3 file to        ~/Library/Audio/Plug-Ins/VST3/
+Copy the .component file to   ~/Library/Audio/Plug-Ins/Components/
 (in Finder: Go > Go to Folder, then paste the path).
-The plugins are not signed by Apple. If macOS blocks them, open Terminal and run:
-    xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3 ~/Library/Audio/Plug-Ins/Components
+The plugins are not signed by Apple, so the first time macOS blocks them. Open the
+Terminal and remove the quarantine flag, for example for Burst:
+    xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/Burst.vst3
+    xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/Components/Burst.component
 
 Windows (64 bit)
 ----------------
-Copy the .vst3 folders to   C:\Program Files\Common Files\VST3\
-Windows may warn that the files come from the internet: unblock the zip
-(right click > Properties > Unblock) before extracting it.
+Before extracting, unblock the zip (right click > Properties > Unblock).
+Copy the .vst3 folder to      C:\Program Files\Common Files\VST3\
 
 Linux (64 bit)
 --------------
-Copy the .vst3 folders to   ~/.vst3/
+Copy the .vst3 folder to      ~/.vst3/
+
+The VST3 SDK licence is in LICENSE-VST3.txt.

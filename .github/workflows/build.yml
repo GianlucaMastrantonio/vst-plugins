@@ -3,7 +3,8 @@
 # Parte a mano (Actions > Build plugins > Run workflow), con un push sul ramo "build"
 # (solo compilazione, senza Release) oppure con un tag v*,
 # per esempio:  git tag v2026.12.08 && git push --tags
-# Con un tag i tre pacchetti finiscono anche in una Release, pronti da scaricare.
+# Con un tag i pacchetti finiscono anche in una Release, pronti da scaricare: uno zip per
+# sistema con tutti i plugin e uno zip per plugin (<Nome>.zip) con i tre sistemi, usato dal sito.
 name: Build plugins
 
 on:
@@ -54,7 +55,7 @@ jobs:
           cp -R dist/${{ matrix.name }} "pkg/Gianluca-Mastrantonio-plugins-${{ matrix.name }}"
           mkdir -p "pkg/Gianluca-Mastrantonio-plugins-${{ matrix.name }}/manuals"
           cp manuali/*.pdf "pkg/Gianluca-Mastrantonio-plugins-${{ matrix.name }}/manuals/"
-          cp ci/INSTALL.txt "pkg/Gianluca-Mastrantonio-plugins-${{ matrix.name }}/"
+          cp ci/INSTALL.txt ci/LICENSE-VST3.txt "pkg/Gianluca-Mastrantonio-plugins-${{ matrix.name }}/"
           cd pkg
           if [ "${{ matrix.name }}" = windows ]; then
             7z a -tzip "../Gianluca-Mastrantonio-plugins-${{ matrix.name }}.zip" "Gianluca-Mastrantonio-plugins-${{ matrix.name }}"
@@ -67,9 +68,26 @@ jobs:
           name: plugins-${{ matrix.name }}
           path: Gianluca-Mastrantonio-plugins-${{ matrix.name }}.zip
 
+  bundle:
+    # Uno zip per plugin, con macOS, Windows e Linux insieme: sono i link del sito.
+    needs: build
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: plugins-*
+          path: systems
+          merge-multiple: true
+      - run: ci/bundle.sh systems per-plugin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: per-plugin
+          path: per-plugin/*.zip
+
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    needs: bundle
     runs-on: ubuntu-22.04
     permissions:
       contents: write
