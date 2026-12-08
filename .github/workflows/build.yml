@@ -3,7 +3,7 @@
 # Parte a mano (Actions > Build plugins > Run workflow), con un push sul ramo "build"
 # (solo compilazione, senza Release) oppure con un tag v*,
 # per esempio:  git tag v2026.12.08 && git push --tags
-# Con un tag i pacchetti finiscono anche in una Release, pronti da scaricare: uno zip per
+# A ogni versione nuova caricata su main, o con un tag, i pacchetti finiscono anche in una Release, pronti da scaricare: uno zip per
 # sistema con tutti i plugin e uno zip per plugin (<Nome>.zip) con i tre sistemi, usato dal sito.
 name: Build plugins
 
@@ -11,7 +11,19 @@ on:
   workflow_dispatch:
   push:
     tags: ['v*']
-    branches: ['build']
+    branches: ['build', 'main']
+    # Su main parte solo se cambiano i plugin (sorgenti, CMake, manuali, compilazione).
+    paths:
+      - '*/src/**'
+      - '*/CMakeLists.txt'
+      - 'manuali/*.pdf'
+      - 'ci/**'
+      - '.github/workflows/build.yml'
+
+# Se carico due versioni di fila su main, conta solo l'ultima.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref == 'refs/heads/main' }}
 
 env:
   JUCE_TAG: '9.0.6'
@@ -86,7 +98,9 @@ jobs:
           path: per-plugin/*.zip
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    # Release con un tag v* creato a mano, oppure da sola a ogni versione nuova caricata su main
+    # (deciso da Gianluca l'8/12/2026): il nome e' la data, es. v2026.12.08.1530.
+    if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main'
     needs: bundle
     runs-on: ubuntu-22.04
     permissions:
@@ -96,6 +110,13 @@ jobs:
         with:
           path: out
           merge-multiple: true
+      - name: Release name
+        id: tag
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then echo "name=${GITHUB_REF#refs/tags/}" >> "$GITHUB_OUTPUT"
+          else echo "name=v$(date -u +%Y.%m.%d.%H%M)" >> "$GITHUB_OUTPUT"; fi
       - uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ steps.tag.outputs.name }}
+          target_commitish: ${{ github.sha }}
           files: out/*.zip
