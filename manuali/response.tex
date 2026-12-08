@@ -1,0 +1,436 @@
+% Manuale di Response (fino al 7/12/2026 "Risposta"), versione interna 0.6. Si compila con:  pdflatex response.tex  (due volte, per l'indice).
+\documentclass[11pt,a4paper]{article}
+\usepackage{stile}
+\manuale{Response}{0.6}
+\begin{document}
+\maketitle
+\tableofcontents
+\bigskip
+
+Response is an effect to put on the piano track. It listens to the piano
+while it plays, recognises every attack and the note played, and at every
+attack it starts one of the six sounds of Impulses (click, ping, sub,
+noise, digital, burst). The dialogue between piano and electronics of
+Alva Noto's records with Ryuichi Sakamoto thus arises on its own,
+following what you play. The sounds and their controls are the same as
+in Impulses and are described in \texttt{impulses.pdf}.
+
+\section{Versions}
+
+In Ableton the plugin is called just ``Response'', with no number, in the
+manufacturer folder Gianluca Mastrantonio. Name, files
+(\texttt{Response.vst3} and \texttt{Response.component}) and code
+(\texttt{Rsgm}) stay fixed: every build replaces the installed one and all
+projects use the latest. This manual describes internal version 0.6, which
+is shown in small type in the interface together with the build date. The
+builds, with version, date and sources, are in
+\texttt{vst/compilati/Response/} (those up to 0.5 in
+\texttt{vst/compilati/Risposta/}): to go back to one of them, copy its
+\texttt{.vst3} and \texttt{.component} into the Mac's plugin folders.
+
+Compared with 0.5, version 0.6 is in English, like Impulses 0.6. The
+plugin, which used to be called ``Risposta'', is now called ``Response'',
+and the whole interface is in English: labels, menus, parameter names in
+Ableton, presets, reminders and live translation. The sounds ``rumore''
+and ``raffica'' are now called ``noise'' and ``burst''; in the sequences
+the Italian names are still accepted, so sequences saved in a project keep
+working. The code \texttt{Rsgm} does not change, so Ableton recognises it
+as the same plugin: projects saved with ``Risposta'' open with Response
+and sound the same. Identifiers, order and meaning of the parameters do
+not change, nor does the sound. The name of a preset saved in Italian is
+shown with its English name. Decimals are written with a point. Before
+installing 0.6, remove the old \texttt{Risposta.vst3} and
+\texttt{Risposta.component} with \texttt{vst/togli\_vecchi.sh}.
+
+Compared with 0.4, version 0.5 changes only one thing: each parameter has
+its position in the list as identifier, so Ableton shows the parameters in
+the order of the interface. With the same settings the sound is identical
+to 0.4, and a project saved with 0.4 opens and sounds the same. Automations
+and mappings made in Ableton on the parameters of 0.4, instead, no longer
+find their parameter and have to be redone.
+
+Compared with 0.3, version 0.4 changes these things. With the same
+settings the sound is identical to 0.3, and a project saved with 0.3 opens
+and sounds the same, automations included.
+
+\begin{itemize}
+\tightlist
+\item
+  Thirty presets in six groups, in the plugin's Preset menu (section The
+  presets).
+\item
+  The presets are only in the plugin's menu: Ableton no longer sees them
+  as programs and can no longer change them on its own.
+\item
+  The parameter names Ableton sees are at most 14 characters long, so they
+  are not cut (section Parameters).
+\item
+  The parameters are listed in the order of the interface.
+\end{itemize}
+
+Compared with 0.2, version 0.3 only changed the name in Ableton, now
+without a number, and the code.
+
+Compared with 0.1, version 0.2 adds these things, the same as Impulses
+0.2.
+
+\begin{itemize}
+\tightlist
+\item
+  Under each sequence there is a fixed reminder of the names and the live
+  translation, step by step, with invalid words in red and the reason.
+  The letter \texttt{s} on its own is a rest, as in the other plugins.
+\item
+  Start, Start quantize and Reference, as in the other plugins.
+\item
+  Ping up to 16\,kHz and digital up to 12\,kHz, with no aliasing.
+\item
+  A light Saturation on the electronics and a safety limiter at the end.
+\item
+  The quantization also has 1/8.
+\item
+  The presets: Initial and three ``rock'' presets.
+\end{itemize}
+
+With the starting settings 0.2 sounds like 0.1.
+
+\section{How it works}
+
+\textbf{Attacks.} Response looks at the spectrum of the piano in windows
+of about 21\,ms, one every 2.7\,ms, and measures how much it grows compared
+with shortly before (spectral flux). When the growth exceeds the recent
+average plus a threshold, there is an attack. The exact moment is then
+searched for in the signal, at the point where the high frequencies rise
+the most. This way a new note is recognised even while the previous notes
+are sounding, and the pedal does not create false attacks.
+
+\textbf{Pitch.} After the attack Response compares the spectrum of the
+following 54\,ms with that of the previous 54\,ms and keeps only the
+frequencies that appeared or grew. Among these it looks for the strongest
+series of harmonics, between 40 and 2000\,Hz, and derives the note from
+it. With Tune on, ping and digital are tuned to that note.
+
+\textbf{Delay.} To have 54\,ms of sound after the attack, Response delays
+the dry signal by 60\,ms and declares it to Ableton, which compensates for
+the delay: in the mix piano and electronics stay aligned as if there were
+no delay. While you record or play live through Response, though, the
+60\,ms can be heard.
+
+\textbf{Strong and weak.} For each attack Response measures the peak of
+the first 10\,ms. If it exceeds the strong threshold, the sound is taken
+from the sequence of strong attacks, otherwise from that of weak attacks.
+The two sequences each run on their own. The peak also controls the level
+and a little the length of the sound, like velocity in Impulses: 0\,dB
+counts as full velocity and $-48$\,dB as minimum velocity.
+
+\section{Parameters}
+
+\textbf{Preset}, at the top right: Initial restores all the starting
+values (those of 0.1), the others are described in the section The
+presets. A preset changes the controls of the sounds, the randomness,
+Tune, the saturation, the quantization and the two sequences, and leaves
+the listening (sensitivity, minimum distance, strong threshold), Dry,
+Electronic and Start as they are.
+
+\textbf{Sensitivity} (from 0 to 100\%): how much the spectrum must grow
+for there to be an attack. Raise it if Response misses notes played
+softly, lower it if it reacts to things that are not attacks.
+
+\textbf{Min distance} (ms): two attacks closer than this count as one.
+With 50\,ms repeated notes are followed up to about twenty per second.
+
+\textbf{Quantization}: Off, 1/8, 1/16 or 1/32. If it is active and
+Ableton's transport is playing, the sound does not start on the attack
+but on the next subdivision of the grid, which gives Alva Noto's
+mechanical precision even if the piano is played freely. With 1/8 the
+responses fall on the eighths, like the hits of a hi-hat. An attack that
+already falls on the grid is not moved. With the transport stopped the
+quantization does not act.
+
+\textbf{Strong threshold} (dB): the peak above which an attack is strong.
+
+\textbf{Sequence, weak attacks} and \textbf{Sequence, strong attacks}:
+like the sequence of Impulses. Sound names separated by spaces, two
+letters are enough, a dot or an \texttt{s} on its own are a rest (the
+attack plays nothing), Enter to apply. Under each field the reminder
+recalls the names:
+
+{\fvset{fontsize=\footnotesize}
+\begin{verbatim}
+click ping sub noise digital burst, two letters are enough (cl pi su no di bu)  ·  . or s rest
+\end{verbatim}
+}
+
+and the translation shows, while you type, which sound there is at each
+step, with invalid words in red and the reason. For
+\texttt{click\ 2\ pi} it reads:
+
+\begin{verbatim}
+1 click  ·  '2': no lengths here, only sound names  ·  2 ping
+\end{verbatim}
+
+The reasons are the same as in Impulses: a word that is not a sound, a
+single letter, a number, the symbols \texttt{t}, \texttt{r} and
+\texttt{\textasciitilde} of the other plugins, a step beyond the
+sixty-fourth.
+
+\textbf{Randomness} and the \textbf{weights} in the table: as in Impulses.
+At 0 everything is deterministic; the seed restarts every time the
+transport starts, so two playbacks of the same song give the same
+electronics.
+
+\textbf{Tune}: ping and digital take the pitch of the recognised note. If
+the pitch was not recognised they use that of their control.
+
+\textbf{Saturation} (from 0 to 100\%): a soft curve on the electronics
+only, as in Impulses. At 0\%, the default, it touches nothing; going up it
+rounds the peaks and adds harmonics. The dry signal is not saturated.
+
+\textbf{Dry} (dB) and \textbf{Electronic} (dB): the two output levels.
+With Dry at minimum ($-60$\,dB) only the electronics come out, handy for
+sending them to another track or treating them separately.
+
+\textbf{Start}, \textbf{Start quantize}, \textbf{Reference}: when the
+attacks can make the electronics play, described in the section Start.
+
+Under the controls a line shows the last attack recognised: strong or
+weak, peak, frequency and note (with Ableton's numbering, in which note 60
+is C3) and the sound started. It is for adjusting sensitivity and strong
+threshold while playing. In front of it appears ``waiting for start''
+while Start waits for the snapped point and ``Start off'' when it is off.
+
+All parameters can be automated in Ableton. The two sequences are not
+parameters but are saved with the project, together with the name of the
+chosen preset.
+
+\textbf{Names in Ableton.} Since 0.4 the names Ableton shows in the
+parameter view and in automations are at most 14 characters long, so they
+are not cut. Where they do not fit they are shortened, always with the
+same abbreviations in all the plugins: for example Strong thresh.\ (Strong
+threshold). The names of the sound controls are those of the interface
+with the name of the sound in front: for example Ping pitch, Sub drop,
+Noise centre.
+
+\textbf{Order in Ableton.} Since 0.5 the parameters appear in Ableton in
+the order of the interface, from top to bottom and from left to right,
+with the sounds one after the other. Each parameter's identifier is its
+position in the list: 0, 1, 2 and so on, with Bypass at the end. Ableton
+saves automations and mappings with this number, which is why a new
+parameter, in a future version, will always go at the end of the list and
+no parameter will be removed. With Configure you still choose which
+parameters to show.
+
+\section{Start}
+
+Three controls decide when the electronics can play. Listening never
+stops, and the dry signal always passes.
+
+\textbf{Start} is an automatable switch. Off, new attacks play nothing;
+sounds already started finish on their own, without cuts. On, the
+electronics respond again. What counts is the moment the response comes
+out, that is the attack (or the grid, with quantization) on the song's
+timeline.
+
+\textbf{Start quantize} snaps switching on to the next subdivision: None,
+1/16 or 1 bar, counted from the start of the song and with the bar taken
+from Ableton's time signature. The default is 1/16. With the transport
+stopped switching on is immediate.
+
+\textbf{Reference} says where the two sequences are counted from. With
+Song, the default, the sequences advance at every attack even while Start
+is off, without playing, and so does the randomness: when you switch on
+again you hear what you would have heard if Start had stayed on. With
+Start sequences and randomness restart from the top with the first attack
+after the snapped point. With both references the sequences also restart
+from the top every time the transport starts, as in 0.1.
+
+With the default values (Start on, Reference Song) Response behaves as if
+these controls were not there. Under the three controls a line says in
+words what happens with the choices made.
+
+\section{Safety limiter}
+
+At the very end, after the sum of dry signal and electronics, there is a
+safety limiter, as in the other plugins. Below $-1$\,dBFS it does not
+touch the sound, above it lowers the volume at once and brings it back up
+in about a tenth of a second, and the output never goes above 0\,dBFS.
+Since it also works on the dry signal, a piano that already arrives above
+$-1$\,dBFS is lowered on the peaks: in that case lower Dry or the volume
+before Response. It has no controls.
+
+\section{The presets}
+
+The presets are chosen from the Preset menu at the top right, divided into
+six groups: Basic, Rock, Pure sines, Clicks and glitches, Lows, Bursts.
+There are thirty, the same in Impulses and in Response. In Impulses the
+sequence counts, in Response the two sequences of weak and strong attacks
+and the quantization.
+
+A preset sets the six sounds, the randomness, Tune, the saturation, the
+sequences and the quantization. It does not touch the listening
+(sensitivity, minimum distance, strong threshold), Dry, Electronic and
+Start, because they depend on how you use the plugin in the track. Every
+parameter that changes reaches Ableton as if you had turned its knob:
+Ableton's parameter view shows the new values at once.
+
+The name of the chosen preset is saved with the project. When you reopen
+the project the preset is not applied again: the saved values apply,
+including those you changed by hand after choosing it. The menu shows the
+name of the last preset chosen even if you then changed something. A
+project saved before 0.6 shows the English name of the preset.
+
+Since 0.4 the presets are no longer visible to Ableton as programs. Up to
+0.3 they were, and Ableton could send program 0 back to the plugin: the
+plugin reloaded Initial and the preset chosen from the menu was lost. A
+preset you like, even modified, can be saved as an Ableton preset with the
+device's save button.
+
+The levels are set like this: playing each preset in Impulses in
+sixteenths at 120\,bpm, the peak is between $-6$ and $-3$\,dBFS, below the
+limiter's threshold. Initial and the three rock presets of 0.2 stay as
+they were. The presets that already have their sounds at maximum level
+(Rock, dirty burst; Digital glitch; Binary code; Engine) and those that in
+Response, on drums, would play too loud (Rock, offbeat ping; Dry clicks)
+stay lower, between $-10$ and $-7$\,dBFS. In Response, on the attacks of a
+synthetic drum kit and of a piano, no preset goes above $-1.5$\,dBFS.
+With sparser notes the level is lower, especially in the presets with long
+sines.
+
+For songs with drums and guitars: high sines sit well over the guitars,
+between 7 and 12\,kHz, where there is room; short clicks can do the job of
+a hi-hat; the sub clashes with the kick, so it must be kept low or
+side-chained from the kick. In the presets with Tune on (Sines on the
+chord, Long sine and sub, Bright bells, Sine bass) the pitch comes from
+the note recognised in the attack.
+
+\subsection{Basic}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{2.1cm}>{\raggedright\arraybackslash}p{1.2cm}>{\raggedright\arraybackslash}p{4.9cm}}
+Preset & Weak & Strong & Quant. & What it does \\
+\hline
+Initial & \texttt{click\ ping\ click\ digital} & \texttt{sub\ ping} & off & the plugin's starting values \\
+\end{longtable}
+
+\subsection{Rock}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{2.1cm}>{\raggedright\arraybackslash}p{1.2cm}>{\raggedright\arraybackslash}p{4.9cm}}
+Preset & Weak & Strong & Quant. & What it does \\
+\hline
+Rock, high pings & \texttt{click} & \texttt{ping} & off & pings at 9.5 kHz and short clicks over guitars and drums \\
+Rock, clicks on the eighths & \texttt{click} & \texttt{click\ ping} & 1/8 & hard clicks at 8 kHz, in Response quantized to the eighths \\
+Rock, ping and noise & \texttt{noise} & \texttt{ping} & off & a ping at 7 kHz and three noise hits at 9 kHz \\
+Rock, click hi-hat & \texttt{click} & \texttt{noise} & 1/16 & clicks at 9 kHz like a closed hi-hat, noise like an open hi-hat \\
+Rock, sub and click & \texttt{click} & \texttt{sub} & 1/16 & a sub hit at 52 Hz and three clicks, to put under the kick \\
+Rock, dirty burst & \texttt{click} & \texttt{burst} & 1/16 & saturated bursts at 60 Hz, with a click in between \\
+Rock, offbeat ping & \texttt{.\ ping} & \texttt{ping} & 1/8 & pings at 11 kHz only on the offbeats, in Response on the eighths \\
+\end{longtable}
+
+\subsection{Pure sines}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{2.1cm}>{\raggedright\arraybackslash}p{1.2cm}>{\raggedright\arraybackslash}p{4.9cm}}
+Preset & Weak & Strong & Quant. & What it does \\
+\hline
+10 kHz sine & \texttt{ping} & \texttt{ping} & off & a pure sine at 10 kHz, fixed, every four notes \\
+Sines on the chord & \texttt{ping} & \texttt{ping} & off & very long pure sines tuned to the notes: the notes of the chord stay suspended \\
+Long sine and sub & \texttt{ping} & \texttt{sub\ ping} & off & a tuned sine and a sub at 52 Hz alternating \\
+Bright bells & \texttt{ping} & \texttt{ping} & off & tuned sines starting seven semitones up and dropping at once, like little bells \\
+Sine rain & \texttt{ping} & \texttt{ping\ click} & off & high sines changing pitch and position at every note \\
+Intermittent sines & \texttt{ping\ .} & \texttt{ping} & off & short sines at 7.8 kHz with the rests making the rhythm \\
+\end{longtable}
+
+\subsection{Clicks and glitches}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{2.1cm}>{\raggedright\arraybackslash}p{1.2cm}>{\raggedright\arraybackslash}p{4.9cm}}
+Preset & Weak & Strong & Quant. & What it does \\
+\hline
+Dry clicks & \texttt{click} & \texttt{click} & 1/16 & one-millisecond clicks at 3 kHz, dry as a woodblock \\
+Resonant clicks & \texttt{click} & \texttt{click} & off & clicks resonating at 2.5 kHz, almost a note \\
+Digital glitch & \texttt{digital} & \texttt{digital} & 1/16 & short, dirty digital hits at 3 kHz \\
+Random glitches & \texttt{click\ digital} & \texttt{noise\ burst} & off & click, digital and noise chosen at random at every note \\
+Binary code & \texttt{digital} & \texttt{digital\ digital} & 1/16 & clean digital beeps at 8 kHz, in groups \\
+Dust & \texttt{noise} & \texttt{noise\ click} & off & grains of noise at 12 kHz scattered across the stereo \\
+\end{longtable}
+
+\subsection{Lows}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{2.1cm}>{\raggedright\arraybackslash}p{1.2cm}>{\raggedright\arraybackslash}p{4.9cm}}
+Preset & Weak & Strong & Quant. & What it does \\
+\hline
+Sub 52 Hz & \texttt{sub} & \texttt{sub} & off & a long sub at 52 Hz, almost without drop \\
+Electronic kick & \texttt{.\ .\ .\ sub} & \texttt{sub} & 1/16 & only a kick: sub with a two-octave drop on every quarter, in Response on the strong hits and every four weak ones \\
+Heartbeat & \texttt{sub} & \texttt{sub} & off & two close sub hits, like a heartbeat \\
+Sine bass & \texttt{ping} & \texttt{ping} & off & sines tuned to the notes and saturated, with low notes it becomes a bass you hear even over the guitars \\
+Dull thud & \texttt{noise} & \texttt{sub} & off & sub at 38 Hz and a puff of low noise \\
+\end{longtable}
+
+\subsection{Bursts}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{2.1cm}>{\raggedright\arraybackslash}p{1.2cm}>{\raggedright\arraybackslash}p{4.9cm}}
+Preset & Weak & Strong & Quant. & What it does \\
+\hline
+Slow burst & \texttt{burst} & \texttt{burst} & off & 14 clicks per second for almost a second \\
+Buzz & \texttt{burst} & \texttt{burst} & off & dark burst at 140 Hz, it becomes a buzz \\
+Engine & \texttt{burst} & \texttt{burst} & off & long saturated burst at 45 Hz \\
+Click train & \texttt{burst} & \texttt{burst} & off & very bright click trains at 25 Hz, half a second long, one per note \\
+Burst and ping & \texttt{ping} & \texttt{burst} & off & short burst at 80 Hz and ping at 9 kHz \\
+\end{longtable}
+
+\section{Some starting settings}
+
+\textbf{Punctuation.} Weak sequence \texttt{click\ .\ click\ .}, strong
+sequence \texttt{sub}, quantization 1/16. Every note of the piano leaves
+a dry click on the nearest sixteenth and the accents a sub hit
+underneath.
+
+\textbf{Sines following the piano.} Weak and strong sequences
+\texttt{ping}, Tune on, ping with length 60\,ms, drop 0 and level
+$-18$\,dB. Randomness at 20\% with weight only on the ping: the sound
+always stays the ping, but pan and length change a little at every note.
+Every note has an echo of pure sine at its pitch.
+
+\textbf{Digital errors on the accents.} Weak sequence \texttt{.} (no
+sound), strong sequence \texttt{digital\ burst}, strong threshold at
+$-10$\,dB. Only the strong notes start the dirty digital and the click
+train.
+
+\textbf{The electronics come in at the chorus.} Automate Start: off in
+the verse, on at the start of the chorus, with Start quantize at 1 bar.
+The piano always passes, the electronics start responding from the bar.
+
+\section{Known limits}
+
+The checks were made on a synthetic piano (slightly inharmonic decaying
+harmonics and a short hammer noise), not on a real piano. Results on a
+recorded piano may differ, and it is worth adjusting sensitivity and
+strong threshold by ear. On a distorted electric guitar recognition has
+not been tried.
+
+\begin{itemize}
+\tightlist
+\item
+  Attacks: in all tests all of them were found, even those of notes
+  repeated at 130\,ms and of notes 20\,dB softer under a strong note,
+  without false attacks (also with pedal and with background noise at
+  $-60$\,dB). The error on the moment of the attack stayed within
+  3.3\,ms, and within 6.6\,ms in a fast phrase with the pedal.
+\item
+  Chords: several notes played together give a single attack, and the
+  recognised pitch is that of one of the notes (not always the same).
+\item
+  Pitch: correct within 30 cents for all the single notes of the tests
+  between 55 and 1661\,Hz, at 44.1, 48 and 96\,kHz. In a fast phrase with
+  the pedal and notes a semitone apart beating against each other it was
+  correct for 19 notes out of 24; the others gave the octave, another
+  harmonic or a nearby note. A soft note that coincides with a harmonic of
+  a strong note still sounding (for example an E4 under a strong A2) may
+  be recognised wrongly. Below 40\,Hz the pitch is not searched for.
+\item
+  Quantization and Start: they assume that Ableton gives the song
+  position referred to the incoming audio, as for the other plugins with
+  latency. They need checking in Ableton.
+\item
+  Notes below 40\,Hz and above 2000\,Hz are not tuned.
+\item
+  The presets are only in the plugin's Preset menu: Ableton does not show
+  them in its list. To find a sound again in Ableton's browser save it as
+  an Ableton preset.
+\item
+  A parameter added in a future version will appear at the end of
+  Ableton's parameter view, not next to the controls of its section.
+\end{itemize}
+
+\end{document}

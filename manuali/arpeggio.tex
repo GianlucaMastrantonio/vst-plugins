@@ -1,0 +1,797 @@
+% Manuale di Arpeggio, versione interna 0.5. Si compila con:  pdflatex arpeggio.tex  (due volte, per l'indice).
+\documentclass[11pt,a4paper]{article}
+\usepackage{stile}
+\usepackage{amsmath}
+\newunicodechar{½}{\ensuremath{\tfrac{1}{2}}}
+\newunicodechar{⅓}{\ensuremath{\tfrac{1}{3}}}
+\newunicodechar{⅔}{\ensuremath{\tfrac{2}{3}}}
+\newunicodechar{⅙}{\ensuremath{\tfrac{1}{6}}}
+\manuale{Arpeggio}{0.5}
+\begin{document}
+\maketitle
+\tableofcontents
+\bigskip
+
+Arpeggio is a MIDI instrument. It receives the notes you play and
+produces other notes, in time with the song. It makes no sound: its notes
+go to another track, with the synthesizer you prefer.
+
+It has two modes. In \emph{by note} mode each held note takes a row of a
+table, with its own rhythm, pitches, accents and lengths. The rows run
+together and drift against each other, so a chord becomes a polyrhythm.
+In \emph{order} mode there is a single row, which plays the held notes in
+the order you write: \texttt{1 3 2 4}, \texttt{up}, \texttt{down},
+\texttt{converge}, \texttt{chord}, \texttt{random} and other styles.
+
+Version 0.2 added seven things. There are new styles for the order and an
+offset column. There are swing, pattern restart and repetitions. Finally
+there are transposition at every cycle and a velocity that moves towards
+a value. With the starting settings 0.2 plays like 0.1.
+
+\section{Versions}
+
+In Ableton the plugin is called just ``Arpeggio'', with no number, in the
+manufacturer folder Gianluca Mastrantonio. Name, files
+(\texttt{Arpeggio.vst3} and \texttt{Arpeggio.component}) and code
+(\texttt{Argm}) stay fixed: every build replaces the installed one and
+all projects use the latest. This manual describes internal version 0.5,
+which is shown in small type in the interface together with the build
+date.
+
+Compared with 0.4, version 0.5 is in English: labels, menus, parameter
+names in Ableton, presets, reminders and translations. The name stays
+``Arpeggio''. The styles of the order are written in English
+(\texttt{up}, \texttt{down}, \texttt{up-down}, \texttt{played},
+\texttt{chord}, \texttt{random}, \texttt{random-new},
+\texttt{random-fixed}), and the Italian words of earlier versions
+(\texttt{su}, \texttt{giù}, \texttt{su-giù}, \texttt{premute},
+\texttt{accordo}, \texttt{caso}, \texttt{caso-nuova},
+\texttt{caso-fisso}) are still accepted, so projects saved before play
+the same. Note names are in English (C3 instead of Do3). Identifiers,
+order and meaning of the parameters do not change, nor do the notes that
+come out. The name of a preset saved in Italian is shown with its English
+name.
+
+Compared with 0.3, version 0.4 changes these things. With the same
+settings the notes that come out are identical to 0.3, and a project
+saved with 0.3 opens and plays the same.
+
+\begin{itemize}
+\item Thirty-three presets in six groups, in the plugin's Preset menu
+  (section The presets). Ableton does not see them as programs and cannot
+  change them on its own.
+\item The parameter names Ableton sees are at most 14 characters long, so
+  they are not cut (section Parameters in Ableton).
+\item Each parameter's identifier is its position in the list, so Ableton
+  shows the parameters in the order of the interface. Automations and
+  mappings made in Ableton on the 0.3 parameters no longer find their
+  parameter and have to be redone.
+\end{itemize}
+
+Compared with 0.2, version 0.3 only changes the name in Ableton, now
+without a number, and the code. The builds, with version, date and
+sources, are in \texttt{vst/compilati/Arpeggio/}: to go back to one of
+them, copy its \texttt{.vst3} and \texttt{.component} into the Mac's
+plugin folders.
+
+\section{In Ableton}
+
+Arpeggio sits on one MIDI track and the synthesizer on another. The
+second track takes its notes from the first. In Ableton the MIDI output
+of a plugin works with VST3. Use ``Arpeggio'' from the VST3 folder.
+
+\begin{enumerate}
+\item Create a MIDI track and put Arpeggio on it as the instrument. This
+  is the track that receives the keyboard: arm it, or set Monitor to In.
+\item Create a second MIDI track with the synthesizer that should play.
+\item On the second track, in ``MIDI From'', choose the first track. In
+  the menu below choose ``Arpeggio'' instead of ``Pre FX'' or ``Post
+  FX''.
+\item On the second track set Monitor to In. Play a chord: the
+  synthesizer plays Arpeggio's notes.
+\end{enumerate}
+
+To record Arpeggio's notes as a clip, arm the second track and record
+there. To record what you play, record on the first.
+
+The notes come out on MIDI channel 1. Arpeggio's audio output is silent.
+
+In VST3 format the sustain pedal, controllers and pitch bend do not reach
+the plugin as MIDI messages, so they do not pass to the second track. If
+the synthesizer has to receive the pedal, send it directly to its track,
+with automation or with a third track.
+
+The Audio Unit is installed for the other programs that use it. In
+Ableton the MIDI output of the Audio Unit is usually not available, which
+is why the procedure uses VST3.
+
+\section{How it works}
+
+\subsection{The rows always run}
+
+This is the starting mode, with Restart on Always. Each row has its own
+rhythm, locked to the song. The rhythm runs even when the row has no note.
+An incoming note enters its row and plays from the next hit of that row.
+So notes played a little before or after the beat still land on the grid,
+and the rows stay aligned with each other.
+
+With Reference on Start the grid starts when Start is switched on
+instead of from the beginning of the song.
+
+\subsection{Restart}
+
+Restart decides where the pattern starts from. It applies to all rows and
+to the order row.
+
+\begin{description}
+\item[Always] is the 0.1 mode. The rows run locked to the song and a new
+  note waits for the next hit of its row.
+\item[With the note] every new note restarts the pattern from the first
+  step, immediately. All rows restart together. Notes arriving within 30
+  ms of the restart join it and play together, without restarting again.
+  So a chord played by hand starts all from the same point. With
+  numbering by pitch at the bar, the restart redoes the numbering at
+  once.
+\item[Every N] the pattern restarts at fixed intervals. Every says how
+  many and Unit says whether they are bars or sixteenths. The intervals
+  are counted from the Reference, that is from the beginning of the song
+  or from the start. With Every 1 and Unit bars the pattern restarts at
+  the beginning of every bar.
+\end{description}
+
+At every restart the playing notes stop, tied ones too, and the first
+step plays at once.
+
+\subsection{Repetitions}
+
+Repetitions says how many times the pattern runs. At the start it is
+infinite. After the last cycle the row is silent until the next start.
+With 1 or 2 repetitions in order mode you can imitate a strum.
+
+A cycle in by note mode is a full pass of the times column, rests
+included. In order mode it is a full pass of the order: with \texttt{up}
+and three notes it is three notes. Rests in the order do not count.
+
+Cycles are counted from the first step with a note after one of these
+moments:
+\begin{itemize}
+\item the transport starting or a jump in the song;
+\item Start being switched on;
+\item a restart, with the note or every N;
+\item the first note after silence, that is when no note was held before;
+\item for a single row, when it gets a note after being empty.
+\end{itemize}
+
+So with Restart on Always the repetitions start again only when you
+release all notes and play new ones. With the other restarts they start
+again at every restart.
+
+\subsection{Transposition at every cycle}
+
+At every cycle the notes go up or down by a fixed distance. Steps says how
+many times this happens before going back to the start. With Steps 2 and
+Distance +12 the first cycle plays as written. The second is an octave up
+and the third two octaves up. The fourth goes back to as written. A
+negative distance goes down.
+
+With Stay in scale on, the distance is in scale degrees and not in
+semitones. In C major 2 degrees take C to E and E to G. The cycle is the
+same as for repetitions. A note that would end up outside MIDI, below 0
+or above 127, does not play. At the start Steps is 0, that is off.
+
+\subsection{Swing}
+
+Swing delays the offbeat hits. Swing on chooses the grid, eighths or
+sixteenths. An offbeat hit is a hit falling exactly on the second eighth,
+or on the second sixteenth, of each pair. At 100\% the hit moves forward
+by a third of the grid and the pair plays as a triplet. At 50\% it moves
+half that distance. At the start swing is 0.
+
+The delayed note still ends inside its step. Its length is the written
+percentage of the part of the step that is left. The delay never exceeds
+half the step. The grid is counted from the Reference. Hits that do not
+fall on the grid, for example after a restart with the note, do not move.
+
+\subsection{Velocity towards a value}
+
+The velocity of the accents can move over time towards a target value.
+Velocity time says in how many sixteenths it gets there and Velocity
+target says the value. The path is straight. The normal velocity, 84,
+reaches the value exactly. Strong and weak move in proportion, so the
+accents remain. With time 4/16 and target 1 a row of normal sixteenths
+comes out with 84, 63, 43, 22 and then 1.
+
+The time starts from the transport starting, from Start being switched on
+and from the first note after silence. With Velocity restart on it also
+starts from every restart of the pattern. At the start the time is off.
+
+\subsection{The columns drift}
+
+A row has four columns: times, pitches, accents and length. Each column
+repeats on its own. If the columns have different lengths they drift
+against each other, and the full figure repeats only after many steps.
+The translation of the chosen row says after how many time cycles the
+columns line up again.
+
+A rest step in the times uses no item of the other columns. With times
+\texttt{2 2s} and pitches \texttt{0 5 7} the notes come out one every
+beat, with pitches 0, 5, 7, 0 and so on.
+
+\subsection{Which note takes which row}
+
+In by note mode note 1 goes into row 1, note 2 into row 2 and so on.
+Number by decides how the notes are counted.
+
+\begin{description}
+\item[By pitch] 1 is the lowest note. When the held notes change, the
+  numbering is redone at the next bar. A released note stops at once.
+  With Reassign on \emph{Immediately} the numbering is redone as soon as
+  the notes change: the rows that change note stop and restart at the
+  next hit.
+\item[By order] the notes are numbered in the order they arrive. The
+  count always goes forward. If you hold three notes and release the last,
+  the new note takes number 4, not 3: row 3 stays empty. The count goes
+  back to 1 when all notes are released.
+\end{description}
+
+Even with numbering at the bar, a new note enters at once when it does not
+interrupt any row that has already played. A chord arpeggiated by hand,
+with the notes arriving a few milliseconds apart, therefore starts all
+together, on the first hit, with the rows numbered from the bottom.
+
+Max notes says how many rows are used, from 1 to 8. By pitch, the lowest
+notes count, up to the maximum. By order, a note beyond the maximum takes
+the row of the note held the longest. The replaced note stops playing
+even if it is still pressed.
+
+\subsection{Hold}
+
+With Hold on the notes stay even when you release the keys. A new chord,
+played after releasing all keys, replaces the held one. Notes added while
+you are still pressing some keys are added to the chord. Switching Hold
+off releases the notes that are no longer pressed.
+
+\subsection{Stay in scale}
+
+With Stay in scale on every note that comes out is moved to the nearest
+note of the chosen scale, with its tonic. Between two scale notes at the
+same distance the lower one wins. In D dorian, for example, a C\#
+becomes C and an F\# becomes F. The scales are: major, natural minor,
+harmonic minor, melodic minor, dorian, phrygian, lydian, mixolydian,
+locrian, major pentatonic, minor pentatonic.
+
+\subsection{No hanging notes}
+
+Every note that comes out always stops. Notes stop at once when the mode
+changes, when a row changes, when the transport stops or jumps, when
+Start is switched off, when Max notes goes down and when a note is
+replaced. The same goes for a restart, for a hit delayed by swing that
+does not arrive because the note was released, and for the tied note of
+the last cycle. If two rows play the same note, the note retriggers on
+the second hit and stops only when both have finished.
+
+\section{The controls}
+
+The controls are in three rows. The first is about the rows, the second
+about the cycle and the third about velocity, randomness and start. Those
+not needed with the chosen settings are grey.
+
+\begin{description}
+\item[Mode] by note or order. At the start by note.
+\item[Number by] by pitch or by order. At the start by pitch. Only in by
+  note mode.
+\item[Reassign] at the bar or immediately. At the start at the bar. Only
+  with numbering by pitch.
+\item[Max notes] from 1 to 8, at the start 8.
+\item[Hold] off at the start.
+\item[Stay in scale] off at the start.
+\item[Tonic and Scale] the scale to stay in. At the start C major.
+\item[Restart] always, with the note or every N. At the start always.
+\item[Every and Unit] the interval of every N, from 1 to 64 bars or
+  sixteenths. At the start 1 bar.
+\item[Repetitions] from 1 to 32, or infinite. At the start infinite.
+\item[Transpose: steps] from 0 to 8. At the start 0, that is off.
+\item[Distance] from $-24$ to $+24$, in semitones or scale degrees. At
+  the start $+12$.
+\item[Swing and Swing on] from 0 to 100\%, on eighths or sixteenths. At
+  the start 0\% on sixteenths.
+\item[Velocity: time] from 0 to 256 sixteenths. At the start off.
+\item[Velocity: target] from 1 to 127. At the start 1.
+\item[Velocity: restart] off or on. At the start off.
+\item[Randomness] from 0 to 100\%, for the random styles of the order.
+  At the start 100\%.
+\item[Start, Start quantize, Reference] see the section Start.
+\end{description}
+
+\subsection{Parameters in Ableton}
+
+\textbf{Preset}, at the top next to the title: Initial restores all the
+starting values, the others are described in the section The presets. A
+preset changes the mode, the rows of the table and the cycle controls,
+and leaves Hold, the scale and Start as they are. The name of the chosen
+preset is saved with the project.
+
+\textbf{Names in Ableton.} Since 0.4 the names Ableton shows in the
+parameter view and in automations are at most 14 characters long, so they
+are not cut. Where they do not fit they are shortened, always with the
+same abbreviations in all the plugins: Restart every and Restart unit for
+Every and Unit of the restart, Transp.\ steps and Transp.\ dist.\ for
+the transposition, Vel.\ time, Vel.\ target and Vel.\ restart for the
+velocity.
+
+\textbf{Order in Ableton.} Since 0.4 the parameters appear in Ableton in
+the order of the interface, row by row and from left to right: first the
+rows (Mode, Number by, Reassign, Max notes, Hold, Stay in scale, Tonic,
+Scale), then the cycle (Restart, Restart every, Restart unit,
+Repetitions, Transp.\ steps, Transp.\ dist., Swing, Swing on), then
+Vel.\ time, Vel.\ target, Vel.\ restart, Randomness, Start, Start
+quantize and Reference. Each parameter's identifier is its position in
+the list: 0, 1, 2 and so on, with Bypass at the end. Ableton saves
+automations and mappings with this number, which is why a new parameter,
+in a future version, will always go at the end of the list and no
+parameter will be removed. With Configure you still choose which
+parameters to show. The rows of the table are not parameters: they are
+saved with the project but cannot be automated.
+
+\section{The columns}
+
+You write in the cells of the table. Enter or a click outside the cell
+confirms the text. Under the table there is a fixed reminder of the
+symbols and the translation of the chosen row, column by column. Invalid
+items are written in red with the reason and do not count until you fix
+them. A symbol in the wrong column says so: a \texttt{>} in the times
+explains that accents go in the accents column, a \texttt{4s} in the
+pitches explains that \texttt{s} goes in the times. If a cell has nothing
+valid, the text stays red and the previous row applies.
+
+\subsection{Times}
+
+When the row plays, in sixteenths, with the notation shared by all the
+plugins.
+
+\begin{description}
+\item[numbers] sixteenths: \texttt{4} is a beat in 4/4, \texttt{2} an
+  eighth, \texttt{1} a sixteenth;
+\item[fractions] \texttt{1/2} is a thirty-second;
+\item[\texttt{t}] triplet: \texttt{4t} is four sixteenths as a triplet,
+  that is $2\tfrac{2}{3}$ of a sixteenth;
+\item[\texttt{s}] rest: the row does not play for that step.
+\end{description}
+
+An empty times cell turns the row off. The translation writes every step
+and the length of the cycle with an explicit unit, for example ``cycle
+6/16'' or ``cycle 6⅙/16''.
+
+\subsection{Pitches}
+
+Whole semitones from the row's note: \texttt{0} is the note, \texttt{7}
+the fifth above, \texttt{-12} the octave below. They go from $-48$ to
+$+48$. An empty cell counts as \texttt{0}.
+
+\subsection{Accents}
+
+One symbol per step, separate or joined: \texttt{> . - .} and
+\texttt{>.-.} are the same row.
+
+\begin{description}
+\item[\texttt{>}] strong, velocity 112;
+\item[\texttt{.}] weak, velocity 56;
+\item[\texttt{-}] normal, velocity 84.
+\end{description}
+
+The velocities change only with Velocity time. How hard you play the notes
+does not change the notes that come out. An empty cell counts as all
+normal.
+
+\subsection{Length}
+
+How long each note lasts, as a percentage of its step, from 1 to 100. The
+\texttt{\%} sign can be written or not. The tilde \texttt{\textasciitilde}
+ties the note to the next: the note lasts the whole step and stops at the
+instant the next note starts. An empty cell counts as 80.
+
+\begin{verbatim}
+50               every note lasts half its step
+~ ~ 25           two tied notes and a short one
+\end{verbatim}
+
+\subsection{Offset}
+
+A whole number, negative too. An empty cell counts as 0.
+
+In by note mode it moves the start of the whole row by that number of
+steps. With times \texttt{1}, pitches \texttt{0 1 2 3} and offset 1 the
+row starts from the second pitch: 1, 2, 3, 0. With times \texttt{2 1 1}
+and offset 1 it starts from the step of 1, and the other columns start
+from there too. With offset $-1$ the row starts from the last step.
+
+In order mode it moves only the order. With \texttt{up}, four notes and
+offset 2 the order starts from the third note: 3, 4, 1, 2. The other
+columns do not move.
+
+\subsection{Order}
+
+Only in order mode. The positions count the held notes from the lowest.
+
+\begin{description}
+\item[numbers] positions, from 1 to 8: \texttt{1 3 2 4};
+\item[\texttt{up}] from the lowest to the highest;
+\item[\texttt{down}] from the highest to the lowest;
+\item[\texttt{up-down}] up and then down, without repeating the ends:
+  with four notes 1 2 3 4 3 2;
+\item[\texttt{converge}] from the outside to the centre, lowest first:
+  with four notes 1 4 2 3, with five 1 5 2 4 3. It can also be written
+  \texttt{conv};
+\item[\texttt{diverge}] from the centre to the outside. It is converge
+  reversed: with four notes 3 2 4 1. It can also be written \texttt{div};
+\item[\texttt{con-div}] converge and then diverge, without repeating the
+  centre and the first note, like up-down: with four notes 1 4 2 3 2 4;
+\item[\texttt{played}] in the order in which you pressed the notes;
+\item[\texttt{chord}] a single step, with all the notes together. The
+  pitches apply to all of them;
+\item[\texttt{random}] a random note at every step;
+\item[\texttt{random-new}] a random note at every step, never the same as
+  the previous step;
+\item[\texttt{random-fixed}] a random order chosen once, which then
+  repeats;
+\item[\texttt{r}] flips the whole order: \texttt{up r} is like
+  \texttt{down}, \texttt{1 2 4 r} plays 4 2 1.
+\end{description}
+
+Each style is worth as many notes as there are held notes, except chord,
+which is worth one step. With three notes \texttt{up chord} makes four
+steps: the three notes going up and then the chord.
+
+The Italian words of earlier versions still work: \texttt{su},
+\texttt{giù}, \texttt{su-giù}, \texttt{premute} (or \texttt{come}),
+\texttt{accordo}, \texttt{caso}, \texttt{caso-nuova},
+\texttt{caso-fisso}.
+
+\subsection{Randomness}
+
+Randomness says how random the three random styles are. At 0 they play
+like \texttt{up}. At 100\% they are completely random. In between, with
+random and random-new each step is random with that probability and
+otherwise plays like up. With random-fixed the chosen order is more or
+less shuffled.
+
+The randomness does not change from one time to the next. The seed is
+fixed and the sequence starts the same when the transport starts and when
+Start is switched on. Random-fixed chooses a new order also when the
+number of held notes changes and when the randomness changes.
+
+Words and numbers can be mixed: \texttt{up 1 1} plays all the notes going
+up and then the lowest twice. A position higher than the held notes wraps
+from the bottom: with three notes, 4 is 1 and 5 is 2. An empty cell counts
+as \texttt{up}. In order mode the lowest notes count, up to Max notes.
+
+\section{Start}
+
+Start decides when the notes come out, as in all the pattern plugins.
+
+\begin{description}
+\item[Start] off lets no note out. The notes that were playing stop at
+  once. The notes you hold stay in memory: when Start is switched on again
+  they play again. By drawing the Start automation in Ableton you decide
+  where the arpeggio comes in in each section. At the start on.
+\item[Start quantize] none, 1/16 or 1 bar. Switching on is snapped to the
+  next subdivision, so it starts in time even if the automation line does
+  not fall exactly on the grid. At the start 1/16.
+\item[Reference] with \emph{Song} the steps are counted from the start of
+  the song, and switching off and on again does not move the grid. With
+  \emph{Start} the first step of each row begins at the moment Start is
+  switched on. At the start Song.
+\end{description}
+
+When the transport is stopped the rows keep running on an internal clock,
+at the song's tempo. So you can play Arpeggio without starting Ableton.
+When the transport starts, stops or jumps, the playing notes stop and the
+rows lock to the song again.
+
+\section{The window}
+
+At the top, next to the title, there is the Preset menu. Below there are
+the three rows of controls. Below that a line says in words what happens:
+how the pattern restarts, how many cycles it makes, the transposition,
+the swing and the velocity. To the right of the title there are the
+incoming notes and the output channel.
+
+In the table each row has its number and its note, live. The note is
+orange while the row is playing it, light when the row has a note but is
+between one hit and the next, grey with a dash when the row is empty. An
+empty row is still ready: its rhythm runs and the first note that arrives
+plays at the next hit. Rows beyond Max notes are marked ``over max''.
+
+In order mode the table has a single row, with the order column in
+addition. Below there are the held notes with their position, and the
+position that is playing is orange.
+
+Under the table there is the reminder of the symbols. Then comes the
+translation of the chosen row: you choose a row by clicking one of its
+cells or its note. The translation writes every column item by item and
+then the notes that come out, already moved into the scale if Stay in
+scale is on. With no note in the row, the notes are worked out for
+example from C3.
+
+At the bottom there are two bars of preview, with one lane per row. Each
+hit is a bar as long as the note, orange if strong, blue if weak, grey if
+normal. On the bar there is the pitch when it is not zero, and in order
+mode the note that plays. A question mark is a random note, known only
+when it plays. The white line is where the song is, and the bar that is
+playing is outlined.
+
+The preview shows offset and swing. With restarts it also shows an orange
+line where the pattern restarts, the end of the repetitions and the
+transposition of every cycle. With Restart on Always the repetitions and
+the transposition count from the first note, which the preview does not
+know, and the caption says so.
+
+Note names follow Ableton: middle C, MIDI note 60, is C3.
+
+\section{The presets}
+
+The presets are chosen from the Preset menu at the top, divided into six
+groups: Basic, Pulses, Polyrhythms, Rock, Order and chance, Movement.
+There are thirty-three.
+
+A preset sets the mode, all the rows of the table (times, pitches,
+accents, length and offset), the order row and the cycle controls: Number
+by, Reassign, Max notes, Restart with Every and Unit, Repetitions,
+Transposition, Swing, Velocity and Randomness. Rows a preset does not use
+go back to the starting ones. It does not touch Hold, Stay in scale,
+Tonic, Scale, Start, Start quantize and Reference, because they depend on
+the song and on how you play. Every parameter that changes reaches
+Ableton as if you had turned its knob: Ableton's parameter view shows the
+new values at once.
+
+The name of the chosen preset is saved with the project. When you reopen
+the project the preset is not applied again: the saved values and rows
+apply, including those you changed by hand after choosing it. The menu
+shows the name of the last preset chosen even if you then changed
+something. A project saved before 0.5 shows the English name of the
+preset. The presets are not visible to Ableton as programs, so Ableton
+cannot change them on its own. A preset you like, even modified, can be
+saved as an Ableton preset with the device's save button.
+
+The presets are designed for chords of three or four notes. The by note
+ones use three or four rows and set Max notes to the same number: extra
+notes do not play. The transposition distances are written in semitones:
+with Stay in scale on they become degrees, and a distance of 12 goes up
+more than an octave. The velocities come from the accents and from
+Velocity, not from how hard you play.
+
+Every preset was tested with a chord held for four bars and with four
+one-bar chords: notes always come out, none hangs and no new note comes
+out after you release the keys. No two presets give more than three
+quarters of the same notes.
+
+For songs with drums and guitars: Rock gives rhythm-guitar figures,
+eighths, gallop and strums; Pulses gives short regular pulses, often one
+or two octaves up, in the manner of Alva Noto, to put on a sound with
+little sustain; Polyrhythms and Movement make the figure change over time
+without randomness. The only preset with chance is Half random; Fixed
+random chooses a random order only once and then repeats it.
+
+\subsection{Basic}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{5.8cm}}
+Preset & Mode & Times & What it does \\
+\hline
+Initial & by note, 8 rows & \texttt{4 \textbar{} 3 \textbar{} 2 \textbar{} 1 1 2s \textbar{} 2s 2 \textbar{} 6 2 \textbar{} 4t \textbar{} 8} & the eight starting rows: a polyrhythm you can hear with any chord \\
+Rising sixteenths & order \texttt{up} & \texttt{1} & the held notes from lowest to highest, in sixteenths, accent on the beat \\
+Eighths up and down & order \texttt{up-down} & \texttt{2} & up and down in eighths, each note almost as long as the step \\
+Falling triplets & order \texttt{down} & \texttt{2t} & from highest to lowest in triplet eighths \\
+Chord on the beat & order \texttt{chord} & \texttt{4} & the whole chord on every beat, short, the first of the bar strong \\
+\end{longtable}
+
+\subsection{Pulses}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{5.8cm}}
+Preset & Mode & Times & What it does \\
+\hline
+High dots & order \texttt{up} & \texttt{1} & very short sixteenths two octaves up, like little pings \\
+3/16 beat & order \texttt{chord} & \texttt{3} & the chord an octave up every three sixteenths, against the bar \\
+Code & order \texttt{up} & \texttt{1 1 2 1 1s 2s} & a broken rhythm with holes, like a coded signal \\
+Wave & by note, 4 rows & \texttt{6 \textbar{} 1s 5 \textbar{} 2s 4 \textbar{} 3s 3} & each note a sixteenth after the previous one, two octaves up: a wave every six sixteenths \\
+Slow pings & order \texttt{up} & \texttt{6} & a short ping every six sixteenths, alternating between two octaves \\
+Pulse and sub & by note, 4 rows & \texttt{4 \textbar{} 1 \textbar{} 1 \textbar{} 1} & the lowest note holds the beat an octave down, the others pulse in sixteenths \\
+\end{longtable}
+
+\subsection{Polyrhythms}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{5.8cm}}
+Preset & Mode & Times & What it does \\
+\hline
+Three against four & by note, 3 rows & \texttt{4 \textbar{} 3 \textbar{} 6} & the lowest on the beats, the second every three sixteenths, the third every six an octave up \\
+Five and seven & by note, 4 rows & \texttt{4 \textbar{} 5 \textbar{} 7 \textbar{} 3} & four rows at 4, 5, 7 and 3 sixteenths that meet again only after many bars \\
+Phases & by note, 4 rows & \texttt{2 \textbar{} 2 \textbar{} 2 \textbar{} 2} & eighths on every note, with pitch cycles of 5, 6, 7 and 8 sliding against each other \\
+Clave on the chord & by note, 4 rows & \texttt{3 3 4 2 4 \textbar{} 4 \textbar{} 2s 2 \textbar{} 16} & the 3-2 clave on the lowest, the beats, the offbeats an octave up and one held note per bar \\
+Triplets against eighths & by note, 4 rows & \texttt{2t \textbar{} 2 \textbar{} 4t \textbar{} 8} & triplet eighths against straight eighths, a slow triplet on top and a bass in half bars \\
+\end{longtable}
+
+\subsection{Rock}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{5.8cm}}
+Preset & Mode & Times & What it does \\
+\hline
+Driving eighths & order \texttt{1 2 3 2} & \texttt{2} & eighths root, third, fifth and third, accents on the downbeat, staccato \\
+Gallop & order \texttt{up} & \texttt{2 1 1} & the gallop eighth and two sixteenths, rising \\
+Strum & order \texttt{up} & \texttt{1/2} & on every chord a fast strum from the bottom, one note every thirty-second, then silence until the next chord \\
+Eighth strums & order \texttt{up} & \texttt{1/4} & a very fast strum from the bottom on every eighth, with the first note stronger \\
+Fifths riff & order \texttt{1} & \texttt{2 2 1 1 2} & only the lowest note, with a riff on root, fifth and octave \\
+Staccato chords & order \texttt{chord} & \texttt{3 3 2} & the whole chord on the 3, 3 and 2 sixteenths rhythm, short and strong \\
+\end{longtable}
+
+\subsection{Order and chance}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{5.8cm}}
+Preset & Mode & Times & What it does \\
+\hline
+Converge and diverge & order \texttt{converge diverge} & \texttt{1} & from the outside towards the centre and back, in sixteenths \\
+One three two four & order \texttt{1 3 2 4} & \texttt{2t} & the order 1 3 2 4 in triplet eighths \\
+Fixed random & order \texttt{random-fixed} & \texttt{1} & a random order chosen once and then repeated, alternating between two octaves \\
+Half random & order \texttt{random-new} & \texttt{2} & in eighths, each step random half of the time and never the same note twice in a row \\
+As played & order \texttt{played} & \texttt{1 1 2} & the notes in the order you press them, two sixteenths and an eighth \\
+\end{longtable}
+
+\subsection{Movement}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{5.8cm}}
+Preset & Mode & Times & What it does \\
+\hline
+Octave climb & order \texttt{up} & \texttt{1} & rising sixteenths that go up an octave every cycle, twice, then from the top \\
+Falling fifths & order \texttt{down} & \texttt{2t} & falling triplets that go down a fifth every cycle, three times, then from the top \\
+Fade over two bars & order \texttt{up-down} & \texttt{1} & up and down in sixteenths fading to silence, from the top every two bars \\
+Grow over four bars & order \texttt{up} & \texttt{2t} & triplets across two octaves growing to the max over four bars, then from the top \\
+Eighth swing & order \texttt{up-down} & \texttt{2} & up and down in eighths with 60 percent swing \\
+Two cycles and silence & order \texttt{up} & \texttt{1} & every bar two rising cycles in sixteenths across two octaves, then silence until the next bar \\
+\end{longtable}
+
+\section{The starting rows}
+
+The table starts with eight rows already written, which make a
+polyrhythm with any chord.
+
+All rows start with offset 0.
+
+\begin{verbatim}
+row   times    pitches  accents  length
+1     4        0        >        90
+2     3        0        > . .    60
+3     2        0 12     > . - .  50
+4     1 1 2s   0 7 12   >.-      70
+5     2s 2     0        -        40
+6     6 2      0 12     >.       80
+7     4t       0        >..      50
+8     8        0        >        100
+\end{verbatim}
+
+The order row starts with order \texttt{up}, times \texttt{1}, accents
+\texttt{> . . .} and length 80.
+
+\section{Tests}
+
+The engine tests check 165 cases. The 85 of 0.1 all pass in 0.2 too.
+Among them:
+
+\begin{itemize}
+\item with a tempo rising from 100 to 160 bpm, every note comes out at the
+  exact sample in which the song passes its sixteenth, over more than 150
+  notes, and so does every note end;
+\item pitches, accents and lengths come out as written, drifting too: 3
+  times, 2 pitches and 4 accents give the expected sequence note by note;
+\item a note pressed in the middle of a step plays at the next hit of its
+  row, with the pitch of that hit;
+\item by pitch at the bar, immediately, and with a chord played by hand
+  from the top in 600 samples the three notes start together;
+\item by order the count goes forward, goes back to 1 and replaces the
+  oldest note beyond the maximum;
+\item Hold, the scale, all the order modes and \texttt{r};
+\item 40 random tests with notes, settings, rows, tempo and transport
+  changing: no hanging notes and no inconsistent messages.
+\end{itemize}
+
+The new tests of 0.2 check among other things:
+\begin{itemize}
+\item the exact order of converge, diverge and con-div with two, four and
+  five notes, of played and of chord;
+\item the random styles equal to up with randomness 0, the same sequence
+  with the same seed, and the same sequence after the transport and after
+  Start;
+\item random-new never with two equal notes in a row and random-fixed
+  repeating;
+\item the offset in both modes;
+\item swing at the expected sample, on eighths and sixteenths, and the
+  length of the delayed note;
+\item the three restarts, also with notes within 30 ms and from the start;
+\item repetitions with the exact end, the strum ending at sample 16800 and
+  the tied note of the last cycle;
+\item transposition in semitones, downwards and in degrees;
+\item velocity towards a value, with accents and with restart;
+\item another 60 random tests with all the new features changing: no
+  hanging notes and no inconsistent messages.
+\end{itemize}
+
+The VST3 plugin was also tested by a host that sends it MIDI notes and
+checks the notes that come out: the notes are the same with audio blocks
+of 37, 64, 512 and 1000 samples, and the state saved in a project gives
+the same output in a new instance. The host loads 0.1 and 0.2 together
+and checks that they have different identifiers. It also tests the new
+features from the parameters: offset, swing, restart with the note,
+velocity, chord, repetitions and transposition. It passes pluginval at
+level 10.
+
+The 0.4 tests check among other things:
+\begin{itemize}
+\item every preset: notes coming out with a held chord and with a sequence
+  of chords, no hanging notes, no notes after release, no pair of presets
+  too similar;
+\item every text of every preset accepted by the plugin, starting from
+  another preset;
+\item a preset notifies the host of every parameter that changes, inside a
+  gesture, and does not touch Hold, the scale and Start;
+\item the saved preset is not reapplied on loading and Initial restores
+  all the starting values and rows;
+\item names of at most 14 characters and identifiers 0, 1, 2 and so on in
+  the order of the interface, with Bypass at the end;
+\item a state saved by 0.3, loaded in 0.4 and also saved again, gives the
+  same notes sample by sample, with six automations.
+\end{itemize}
+Version 0.4 passes pluginval at level 10. The 0.5 tests also check that
+the Italian words of the order still work.
+
+\section{Examples}
+
+The examples are made by the engine with chords played by hand, with the
+notes a few milliseconds apart. For each one there is the MIDI file, with
+one track for the chords and one for Arpeggio's notes, and an audio file
+played with a simple synthesizer. The file names are those of the
+Italian version.
+
+\begin{verbatim}
+per_nota_righe_di_partenza  the starting rows, 110 bpm
+per_nota_colonne_sfasate    four rows with columns of different lengths
+per_ordine_massimo_3        numbering by order, max 3 notes
+ordine_1324                 order 1 3 2 4, times 1 1 2 1s 1
+ordine_su_giu_nella_scala   up-down in triplets, in the scale of D dorian
+\end{verbatim}
+
+The 0.2 examples start with \texttt{nuovo}.
+
+\begin{verbatim}
+nuovo_ordine_converge_accordo_diverge     three styles in a row
+nuovo_ordine_premute                      chords pressed from the top
+nuovo_ordine_caso_nuova_casualita_70      random-new at 70%
+nuovo_ordine_caso_fisso                   a random order that repeats
+nuovo_pennata_una_ripetizione             restarts with the note, 1 cycle
+nuovo_ogni_battuta_trasposizione_ottave   every bar, 3 cycles, +12
+nuovo_trasposizione_gradi_nella_scala     up-down, 2 degrees of A minor
+nuovo_per_nota_swing_e_offset             swing at 60%, rows with offset
+nuovo_velocity_riparte_con_la_nota        velocity towards 12 in 32/16
+\end{verbatim}
+
+\section{Known limits}
+
+\begin{itemize}
+\item MIDI output to another Ableton track works with VST3. With the Audio
+  Unit Ableton usually does not offer it.
+\item The sustain pedal, controllers and pitch bend do not pass through the
+  plugin in VST3 format.
+\item The accent velocities start from 112, 84 and 56. How hard you play
+  does not change them.
+\item In order mode one note plays at a time, except chord. In the strum
+  each note ends when the next starts, even with tied length.
+\item A restart with the note is not quantized: it starts at the instant
+  the note arrives.
+\item The notes all come out on channel 1.
+\item A note arriving just after a hit of its row waits for the next hit.
+  On a slow row, like \texttt{8}, it can wait half a bar.
+\item The grid is counted from the beginning of the song, or from the
+  start, and not from the beginning of the bar: with time signature
+  changes the rows do not realign to the bar.
+\item Without quantization, switching Start on is only as precise as the
+  audio block Ableton passes to the plugin.
+\item The presets are only in the plugin's Preset menu: Ableton does not
+  show them in its list. To find a setting again in Ableton's browser,
+  save it as an Ableton preset.
+\item The transposition distances in the presets are in semitones: with
+  Stay in scale on they become degrees.
+\item A parameter added in a future version will appear at the end of
+  Ableton's parameter view, not next to the controls of its row.
+\end{itemize}
+
+\end{document}

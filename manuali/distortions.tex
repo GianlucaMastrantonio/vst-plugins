@@ -1,0 +1,577 @@
+% Manuale di Distortions (fino al 7/12/2026 "Distorsioni"), versione interna 0.5. Si compila con:  pdflatex distortions.tex  (due volte, per l'indice).
+\documentclass[11pt,a4paper]{article}
+\usepackage{stile}
+\manuale{Distortions}{0.5}
+\begin{document}
+\maketitle
+\tableofcontents
+\bigskip
+
+Distortions is an audio effect with four ways of dirtying a sound, chosen
+one at a time: exact harmonics, crossover, wavefold, phase. The amount of
+distortion can stay fixed, follow a pattern tied to the song's tempo, and
+follow a curve you draw that restarts at every note. The plugin works at
+four times the sample rate, so harmonics born above 20 kHz do not fold
+back as aliasing. Volume compensation keeps the distorted sound at the
+same volume as the original, so the comparison between clean and dirty
+is fair.
+
+\section{The four types}
+
+The Type menu chooses the distortion. Under the menu there is always a
+reminder of what the chosen type does, and next to it only the controls
+that type needs appear.
+
+\subsection{Harmonics}
+
+Adds to the note the harmonics you write, and only those. The plugin
+divides the signal by its level, then passes it through Chebyshev
+polynomials: on a sine each polynomial gives exactly one harmonic. That
+is why the result does not change with volume, a sine at $-6$ dBFS and
+one at $-26$ dBFS get the same harmonics with the same ratios. In tests,
+with the row \texttt{2 3:-6 5:-12}, the second harmonic comes out at
+0.00 dB from the note, the third at $-6.00$ dB, the fifth at $-12.00$
+dB, and the harmonics not written stay below $-160$ dB.
+
+The row contains whole numbers from 2 to 9: 2 is the octave above, 3 the
+fifth above the octave, 4 two octaves, 5 the major third above two
+octaves. After the colon you write the volume in dB, from $-60$ to 0:
+without a volume the harmonic is at 0 dB, at the same level as the note.
+
+\begin{verbatim}
+2                only the octave: fuller sound, almost a doubling
+2 3:-6 5:-12     octave, twelfth and seventeenth: warm, tube-like
+3 5:-6 7:-9      only odd ones: hollower sound, like a clarinet or a fuzz
+2:-12 4:-18      light even ones: air above the note without changing it
+\end{verbatim}
+
+The number 1 is not needed, because the note is already there, and the
+translation flags it in red. If you write the same harmonic twice the
+last one applies.
+
+On a sine the result is exact, on a chord it is not. The notes of a chord
+go through the polynomials together, so combination tones appear too:
+sums and differences of the frequencies. A fifth gives little trouble,
+because the combination tones fall on notes of the chord, while a third
+or a second become rough. It is the same behaviour as a tube amplifier.
+For a clean chord keep the amount low, or use only the second harmonic.
+
+\subsection{Crossover}
+
+Imitates the defect of badly biased transistor power amps: the signal
+below the Threshold is squashed towards zero. The loud parts pass intact,
+the tails and soft passages empty out and take on a thin buzz. Threshold
+goes from $-60$ to $-6$ dB, with $-30$ dB as default. More amount means a
+deeper hole: at 100\% the signal below the threshold is almost silent.
+
+Crossover depends on volume, unlike the other types. In tests, with the
+threshold at $-30$ dB, a sine at $-6$ dBFS has a distortion of $-54.6$
+dB, so almost nothing, while a sine at $-34$ dBFS lies entirely inside
+the threshold and reaches $-6.7$ dB. On the piano you hear it mostly in
+the tails, on the drums in the boom after the hits.
+
+\subsection{Wavefold}
+
+When the wave reaches the limit it is not clipped: it folds back on
+itself and goes back. The harder you push, the more times it folds, and
+each fold adds high harmonics. Folds goes from 1 to 8 and is the number of
+folds at 100\% amount. Symmetry goes from $-100$ to $+100$\%: at zero the
+wave folds the same above and below and only odd harmonics appear;
+moving it, even ones appear too and the sound becomes more nasal.
+
+Like harmonics, wavefold also divides the signal by its level, so a soft
+sound folds as much as a loud one. In tests the third harmonic of a sine
+stays at 2.5 dB from the note both at amplitude 0.5 and at amplitude
+0.05.
+
+\subsection{Phase}
+
+It adds no fixed harmonics. The sound goes through a very short delay, up
+to 2.5 ms, and the delay itself moves following the sound: when the wave
+rises the delay lengthens, when it falls it shortens. The result is a
+dirty, unstable sound that changes with what you play. Colour goes from 5
+Hz to 8 kHz, with 300 Hz as default, and is the speed at which the delay
+can move. A low colour gives a slow, soft movement, like a wavering tape.
+A high colour gives a rough, almost grainy sound.
+
+Phase does not change the volume: in tests the level stays at $-0.20$ dB
+from the original, with the new components at 7.7 dB from the note.
+
+\section{Amount}
+
+Amount goes from 0 to 100\% and is the starting point for all types. At
+zero the sound comes out identical to the original, only delayed by the
+latency. The amount the plugin actually uses is the product of three
+things: the knob, the pattern if Amount over time is Pattern, the curve
+if Follows the note is on. With the knob at 70\%, a pattern step at 40\%
+and the curve at 30\% the real amount is 8.4\%. The drawing at the top
+always shows the real amount of that moment.
+
+\section{Amount over time}
+
+With Amount over time on Pattern the amount follows a figure tied to the
+song's tempo. The figure is written in two rows: the times say how long
+each step lasts, the amounts say how much it distorts.
+
+\subsection{The times row}
+
+The numbers are sixteenths: \texttt{4} is a quarter, \texttt{2} an
+eighth, \texttt{1/2} half a sixteenth. Decimals and fractions are
+allowed. The letter \texttt{t} after the number makes it a triplet, that
+is two thirds of the length. The letter \texttt{s} makes a clean step, in
+which the sound comes out without effect whatever the amount. The two
+letters can be combined, for example \texttt{2ts}. The row repeats from
+the top forever, with up to 64 steps, and each step goes from an eighth
+of a sixteenth up to 64 sixteenths.
+
+\begin{verbatim}
+4 2 2            a quarter and two eighths: cycle of 8/16
+3 3 2s           limping rhythm, with the last eighth clean
+1 1 1 1s         sixteenths, with a clean sixteenth every four
+4t 4t 4t         quarter triplets
+\end{verbatim}
+
+The translation under the row writes the lengths in sixteenths with
+fractions, for example \emph{step 2$\frac{2}{3}$/16} for a quarter
+triplet, and at the end the length of the whole cycle, for example
+\emph{cycle 6$\frac{1}{2}$/16}.
+
+\subsection{The amounts row}
+
+Numbers from 0 to 100, one per step: they are percentages of the Amount
+knob. The sign \texttt{\textasciitilde} after the number makes the amount
+glide in: the step starts from the value of the previous step and reaches
+its own value at the end of the step. With \texttt{100 30
+60\textasciitilde} the third step rises slowly from 30 to 60. The sign can
+also be written before the number.
+
+The amounts repeat on their own, like the accents in the other plugins.
+With three times and two amounts the figure comes back the same only every
+six steps.
+
+\begin{verbatim}
+100 0            one distorted step and one almost clean
+0 100~           the distortion grows inside every second step
+100 60 30 10     distortion falling at every step
+\end{verbatim}
+
+An amount of zero is not a clean step. At zero the signal still goes
+through the oversampling, which is transparent up to 19 kHz, while the
+\texttt{s} step of the times row comes out identical to the original.
+
+\section{Follows the note}
+
+With Follows the note on the plugin looks for attacks in the incoming
+sound and restarts a curve at every attack. The curve multiplies the
+amount, so it can make the distortion start strong and then disappear, or
+the other way round.
+
+\subsection{The curve}
+
+The curve is drawn in the box at the bottom. Horizontally there is the
+time from the attack, from zero to Curve length, vertically the amount,
+from 0 to 100\%. Drag the points to move them. A click on empty space adds
+a point, a double-click on a point removes it. The first and last points
+stay on the edges and move only vertically. The curve can have up to 16
+points. After the end of the curve the amount stays at the value of the
+last point, until the next attack. The Start curve button restores the
+initial curve: it starts from zero, rises to 100\% in the first three
+tenths of the length and stays there.
+
+Curve length goes from 20 to 4000 ms, with 400 ms as default. During
+playback an orange line shows where you are on the curve.
+
+\begin{verbatim}
+starts at 0, rises to 100% halfway   the attack stays clean, the tail gets dirty
+starts at 100, falls to 0            only the attack is distorted, like a transient
+\end{verbatim}
+
+\subsection{Attack sensitivity}
+
+The plugin compares two level followers, a fast one and a slow one: when
+the fast one exceeds the slow one by more than the Sensitivity, that is an
+attack. Sensitivity goes from 3 to 24 dB, with 9 dB as default. With low
+values even a small accent restarts the curve, with high values only clean
+hits do. Two attacks must be at least 40 ms apart, and sound below $-55$
+dBFS does not count. In tests, on six notes, the plugin finds six attacks
+out of six, with no false ones, at most 0.54 ms after the start of the
+note.
+
+Attacks are looked for in the incoming sound, summing left and right, so
+the curve restarts together on both channels.
+
+\section{The output}
+
+\subsection{Tone}
+
+A low-pass after the distortion, from 500 Hz to 20 kHz. At maximum it is
+off and the label says \emph{open}. It is there to remove the harshness
+of the high harmonics, as the cone of a guitar speaker does. It acts only
+on the distorted sound, not on the original that passes through the mix.
+
+\subsection{Mix}
+
+Mixes the original and the distorted sound, from 0 to 100\%. At zero only
+the original comes out, delayed by the latency, and the plugin does not
+touch it in any way: in tests the difference is zero. The two parts are
+sample-aligned, so a half mix causes no comb-filter effects.
+
+\subsection{Compensation}
+
+With Compensation on the plugin measures the volume of the original and
+that of the distorted sound, then corrects the latter so that they match.
+The measurements last about 300 ms and are kept separately for each
+amount level, in 21 steps from 0 to 100\%. So when the pattern jumps from
+a strong step to a light one, the right correction is already ready and
+you do not hear the volume coming and going. In tests with the pattern the
+volume difference between distorted and clean steps stays below 0.2 dB;
+on pink noise the difference is at most 0.2 dB, against the 4.1 dB of
+wavefold without compensation.
+
+The correction lowers by up to 18 dB and raises by at most 6 dB.
+Crossover is never raised: it takes energy from the tails and soft
+passages, and raising it would also raise the loud hits, which pass
+intact. That is why crossover at high amount sounds a little quieter than
+the original.
+
+Compensation matches the average volume, not the peaks. Harmonics make
+the wave pointier, so the peaks can rise by a few dB even at equal average
+volume. On the test sounds the peaks of the harmonics rise by up to 8 dB,
+so leave room before zero.
+
+\subsection{Volume}
+
+Volume is the output level, from $-24$ to $+12$ dB, and applies to
+everything, original and distorted sound.
+
+\section{Start}
+
+Start is an automatable switch. Off lets the dry sound through, with a
+5 ms fade, and stops the pattern. When you switch it on the effect
+restarts, snapped to the subdivision chosen in Start quantize: none, 1/16
+or 1 bar, with 1/16 as default. Snapping is there because Ableton's
+automations are not always sample-accurate. Start is on by default.
+
+Reference decides where the pattern steps are counted from. With Song,
+the default, the pattern is locked to the position in the song, so the
+same point of the song always gives the same step even after switching
+off and on. With Start the steps restart from the first every time you
+switch Start on, when the transport starts and after a jump of the
+position, for example at every pass of a loop. With the transport stopped
+the pattern carries on by itself at the project's BPM.
+
+\section{Parameters in Ableton}
+
+\textbf{Preset}, at the top in the middle: Initial restores all the
+starting values, the others are described in the section The presets. A
+preset changes the type, the amount, the type's controls, the tone, the
+amount over time, Follows the note, the curve length and the texts of the
+harmonics, the times, the step amounts and the curve. It leaves Mix,
+Compensation, Volume, Attack sensitivity and Start as they are. The name
+of the chosen preset is saved with the project, together with the values.
+
+\textbf{Names in Ableton.} Since 0.3 the names Ableton shows in the
+parameter view and in automations are at most 14 characters long, so they
+are not cut. Where they do not fit they are shortened, always with the
+same abbreviations in all the plugins: Xover thresh.\ for the crossover
+threshold, Amount/time for Amount over time, Attack sens.\ for Attack
+sensitivity, Follow note for Follows the note. The other names stay whole.
+
+\textbf{Order in Ableton.} Since 0.3 the parameters appear in Ableton in
+the order of the interface, from top to bottom and from left to right:
+Type, Amount, Xover thresh., Folds, Symmetry, Phase colour, then the
+output row with Tone, Mix, Compensation and Volume, then the time row with
+Amount/time, Start, Start quantize and Reference, and finally Follow
+note, Curve length and Attack sens. Each parameter's identifier is its
+position in the list: 0, 1, 2 and so on, with Bypass at the end. Ableton
+saves automations and mappings with this number, which is why a new
+parameter, in a future version, will always go at the end of the list and
+no parameter will be removed. With Configure you still choose which
+parameters to show.
+
+\section{Drawing}
+
+The first box has two parts. On the left there is the transfer curve of
+the chosen type: horizontally the incoming signal, vertically the outgoing
+one, with the grey diagonal corresponding to the sound without effect. For
+harmonics and wavefold the horizontal axis is the signal divided by its
+level, because that is what they work on. For crossover the drawing is
+zoomed around zero, up to three times the threshold, otherwise the hole
+would not be visible. For phase the curve shows how much the delay moves,
+from $-2.5$ to $+2.5$ ms. The curve is drawn with the real amount of that
+moment, so with the pattern or with Follows the note you see it move. On
+the right there is the wave coming out at this moment, the last 512
+samples of the left channel, with its peak in dBFS.
+
+The second box shows the pattern. On top there are the times, one box per
+step as wide as it lasts, with clean steps empty. Below there are the
+amounts, one column per value, as tall as the value, with the rise drawn
+for gliding steps. During playback the times step and the amount in use
+have an orange outline. With Amount over time on Fixed the box is faded.
+
+The third box is the curve editor of Follows the note, faded when Follows
+the note is off.
+
+At the top right there is the plugin's latency in milliseconds.
+
+\section{Oversampling and latency}
+
+Harmonics, crossover and wavefold work at four times the sample rate, with
+a 257-tap filter. The response is flat up to 19 kHz, falls by 1 dB at 20
+kHz and by 10 dB at 21 kHz at a 48 kHz sample rate. In tests the ninth
+harmonic of a sine at 3 kHz, which would fall at 27 kHz, folds back at
+$-85.3$ dB from the note. Wavefold is the hardest type, because it
+creates very high harmonics: with 6 folds on a sine at 440 Hz the
+non-harmonic energy lies $-55.3$ dB below the harmonics, on a sine at 2.5
+kHz $-34.1$ dB.
+
+The latency is the same for all types, so changing type during the song
+does not move the sound: 184 samples at 48 kHz, that is 3.8 ms, 174 at
+44.1 kHz, 304 at 96 kHz. The plugin reports it to the host, which
+compensates for it on its own.
+
+\section{The presets}
+
+The presets are chosen from the Preset menu at the top, divided into six
+groups: Basic, Pure sines, Rock, Rhythms, Clicks and glitches, Follows the
+note. There are thirty-one.
+
+A preset sets the sound: the type, the amount, the crossover threshold,
+the folds, the symmetry, the phase colour, the tone, the amount over
+time, Follows the note, the curve length and the four texts, that is
+harmonics, times, step amounts and curve. Texts the preset does not use go
+back to the starting ones. It does not touch Mix, Compensation, Volume,
+Attack sensitivity, Start, Start quantize and Reference, because they
+depend on how you use the plugin in the track. Every parameter that
+changes reaches Ableton as if you had turned its knob: Ableton's parameter
+view shows the new values at once.
+
+The name of the chosen preset is saved with the project. When you reopen
+the project the preset is not applied again: the saved values and texts
+apply, including those you changed by hand after choosing it. The menu
+shows the name of the last preset chosen even if you then changed
+something. A project saved before 0.5 shows the English name of the
+preset. The presets are not visible to Ableton as programs, so Ableton
+cannot change them on its own. A preset you like, even modified, can be
+saved as an Ableton preset with the device's save button.
+
+The levels are set with compensation on, as at the start, and with an
+input at $-9$\,dBFS peak: a clean guitar, a bass, drums and a pure sine.
+On these four sounds no preset goes above $-3$\,dBFS. The overall Volume
+stays yours and the presets do not touch it, so the only way to keep the
+peaks low is the amount: that is why the richest harmonic presets, such as
+Harmonic organ, Square odds and Thick guitar, are between 22 and 30\%.
+Harmonics make the wave pointier and compensation matches the average
+volume, not the peaks. If you want a dirtier sound raise the amount and
+lower the Volume. With a track louder than $-9$\,dBFS peak the harmonic
+presets can reach the safety limiter, which since 0.4 stops them at
+0\,dBFS: if you hear it working, just lower the Volume. Crossover,
+wavefold and phase stay close to the input level.
+
+For songs with drums and guitars: the Rock group has a full rhythm guitar,
+a bass that cuts through the guitars, a fuzz and darker drums; Rhythms
+makes the distortion change in time, with clean and dirty steps; Pure
+sines and Clicks and glitches turn sines and clean sounds into bells,
+grains and jerks, in the manner of Alva Noto; Follows the note dirties or
+cleans every note from its attack on.
+
+\subsection{Basic}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{8.5cm}}
+Preset & Type & What it does \\
+\hline
+Initial & harmonics & the starting values: second and third harmonic at half amount \\
+Warm octave & harmonics & only the second harmonic, a little: the sound warms up without getting dirty \\
+Even harmonics & harmonics & second, fourth and sixth harmonic: a sweet open sound, like a tube \\
+Square odds & harmonics & falling odd harmonics and tone at 9 kHz: a sine gets close to a square wave \\
+Light phase & phase & the sound moves its own delay a little: bent timbre without saturating \\
+\end{longtable}
+
+\subsection{Pure sines}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{8.5cm}}
+Preset & Type & What it does \\
+\hline
+Bell on the sine & harmonics & fifth, seventh and ninth harmonic: a sine becomes a glass bell \\
+Harmonic organ & harmonics & the harmonics from the second to the eighth like the stops of an organ \\
+Crumbling sine & crossover & strong crossover: the zero crossings break, the sine becomes grainy \\
+Folded sine & wavefold & three symmetric folds: high shiny harmonics grow from the sine \\
+Wobbling sine & phase & phase with very low colour: the pitch sways slowly, like tape \\
+\end{longtable}
+
+\subsection{Rock}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{8.5cm}}
+Preset & Type & What it does \\
+\hline
+Thick guitar & harmonics & strong third harmonic, a little second and fifth, tone at 8 kHz: full rhythm guitar \\
+Biting bass & wavefold & one asymmetric fold and tone at 2.5 kHz: the bass growls and cuts through the guitars \\
+Folded fuzz & wavefold & four slightly asymmetric folds and tone at 5 kHz: a hard fuzz \\
+Fat drums & harmonics & second and fourth harmonic and tone at 3.5 kHz on the drums: fuller, darker hits \\
+Crumbling chords & crossover & crossover: the attacks pass clean, the chord tails break up \\
+Dirty octave & wavefold & one very asymmetric fold: the octave rises and the sound gets dirty like an octaver \\
+\end{longtable}
+
+\subsection{Rhythms}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{8.5cm}}
+Preset & Type & What it does \\
+\hline
+Eighths on and off & harmonics & odd harmonics on one eighth, nothing on the next \\
+Rising sixteenths & wavefold & folds growing on every sixteenth in a cycle of five: it shifts across the bar \\
+Fold triplets & wavefold & five folds in triplet eighths: strong, half, nothing \\
+Glide over the bar & harmonics & over one bar the harmonic glides up from clean to full, then starts again \\
+Clean on the downbeat & harmonics & the downbeat of every beat stays clean, the second eighth is distorted \\
+Three three two & crossover & crossover on 3, 3 and 2 sixteenths with three different amounts \\
+\end{longtable}
+
+\subsection{Clicks and glitches}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{8.5cm}}
+Preset & Type & What it does \\
+\hline
+Fine grain & crossover & crossover with low threshold: a grain of clicks stays on the dying sounds \\
+Asymmetric folds & wavefold & eight very asymmetric folds: a digital sound all edges \\
+Broken thirty-seconds & wavefold & folds in thirty-seconds with holes: the sound jerks like a broken file \\
+Trembling phase & phase & full phase on alternate sixteenths: the timbre trembles in time \\
+Harmonic whistles & harmonics & seventh and ninth harmonic in bursts: high whistles over the sound \\
+\end{longtable}
+
+\subsection{Follows the note}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{8.5cm}}
+Preset & Type & What it does \\
+\hline
+Dirty attack & harmonics & at every attack the sound starts distorted and cleans up in 300 ms \\
+Breaking tail & crossover & the attack stays clean, the tail crumbles more and more in just over a second \\
+Swelling note & wavefold & five slightly asymmetric folds arriving after the attack: the note opens while it plays \\
+Phase breath & phase & the phase rises and falls over two seconds on every held note \\
+\end{longtable}
+
+\section{Examples}
+
+\begin{verbatim}
+type harmonics   2 3:-6     amount 60%   tone 6 kHz
+\end{verbatim}
+
+Tube warmth on a bass or a voice, without changing the volume.
+
+\begin{verbatim}
+type wavefold   folds 4   symmetry 30%
+times  4 2 2    amounts  100 20 60~
+\end{verbatim}
+
+A synth that gets dirty on the beat and grows again on the last eighth.
+
+\begin{verbatim}
+type crossover   threshold -24 dB   amount 100%
+follows the note on, curve from 0 to 100% in 300 ms
+\end{verbatim}
+
+The attack of the drums stays full, the boom empties out.
+
+\begin{verbatim}
+type phase   colour 300 Hz   amount 80%
+follows the note on, curve from 100% to 0 in 300 ms
+\end{verbatim}
+
+A dirty, unstable attack that cleans up while the note continues.
+
+In the folder of test sounds there are the originals, a synthetic piano,
+drums and synth, and each type on each of the three, plus three pattern
+examples and three of Follows the note.
+
+\section{Versions}
+
+In Ableton the plugin is called just ``Distortions'', with no number, in
+the manufacturer folder Gianluca Mastrantonio. Name, files
+(\texttt{Distortions.vst3} and \texttt{Distortions.component}) and code
+(\texttt{Dsgm}) stay fixed: every build replaces the installed one and all
+projects use the latest. This manual describes internal version 0.5, which
+is shown in small type in the interface together with the build date.
+
+Compared with 0.4, version 0.5 is in English. The plugin, which used to be
+called ``Distorsioni'', is now called ``Distortions'', and the whole
+interface is in English: labels, menus, parameter names in Ableton,
+presets, reminders and translations. The code \texttt{Dsgm} does not
+change, so Ableton recognises it as the same plugin: projects saved with
+``Distorsioni'' open with Distortions and sound the same. Identifiers,
+order and meaning of the parameters do not change, nor does the sound. The
+name of a preset saved in Italian is shown with its English name.
+Decimals are written with a point. Before installing 0.5, remove the old
+\texttt{Distorsioni.vst3} and \texttt{Distorsioni.component} with
+\texttt{vst/togli\_vecchi.sh}.
+
+Compared with 0.3, version 0.4 adds at the end of the chain the safety
+limiter shared by all the plugins, with instant attack, 100\,ms release
+and threshold at $-1$\,dBFS: the output never goes above 0\,dBFS. Below
+$-1$\,dBFS the limiter does not work and the sound is identical to 0.3
+sample by sample. Parameters and identifiers do not change.
+
+Compared with 0.2, version 0.3 changes these things. With the same
+settings the sound is identical to 0.2, and a project saved with 0.2 opens
+and sounds the same.
+
+\begin{itemize}
+\item Thirty-one presets in six groups, in the plugin's Preset menu
+  (section The presets). Ableton does not see them as programs and cannot
+  change them on its own.
+\item The parameter names Ableton sees are at most 14 characters long, so
+  they are not cut (section Parameters in Ableton).
+\item Each parameter's identifier is its position in the list, so Ableton
+  shows the parameters in the order of the interface. Automations and
+  mappings made in Ableton on the 0.2 parameters no longer find their
+  parameter and have to be redone.
+\end{itemize}
+
+Compared with 0.1, version 0.2 only changed the name in Ableton, now
+without a number, and the code. The builds, with version, date and
+sources, are in \texttt{vst/compilati/Distortions/} (those up to 0.4 in
+\texttt{vst/compilati/Distorsioni/}): to go back to one of them, copy its
+\texttt{.vst3} and \texttt{.component} into the Mac's plugin folders.
+
+\section{Known limits}
+
+\begin{itemize}
+\tightlist
+\item
+  Wavefold with many folds on high notes produces a little aliasing: with 6
+  folds on a sine at 2.5 kHz the non-harmonic energy lies $-34$ dB below
+  the harmonics.
+\item
+  Phase works at the normal sample rate, without oversampling. At high
+  amount and with high colour the delay moves so fast that the sound also
+  gets non-harmonic components, and that is part of its character.
+\item
+  Above 19 kHz the oversampling cuts: at 20 kHz it loses 1 dB. The filter
+  applies even with amount at zero, while the \texttt{s} step and Mix at
+  zero let the original through identical.
+\item
+  Harmonics and wavefold divide the sound by its level, with an 80 ms
+  release. On a sound that drops suddenly the distortion stays full to the
+  end, even on very low tails, and that is intended. To make the
+  distortion disappear on the tails use Follows the note.
+\item
+  Compensation needs about 300 ms of sound for each amount level: on the
+  first pass of a new pattern the volume can be wrong for a moment. It
+  matches the average volume, not the peaks.
+\item
+  The attacks of Follows the note are looked for in the incoming sound, not
+  in MIDI notes: a very tight arpeggiated chord, with the notes less than
+  40 ms apart, restarts the curve only once.
+\item
+  The pattern is counted from the start of the song, not from the start of
+  the bar: with a time signature change the steps stay regular but do not
+  restart on the new bar.
+\item
+  With Start quantize on None the start is as precise as the host's audio
+  block, not the sample.
+\item
+  In the phase type the amount reaches the delay a few milliseconds before
+  the sound it refers to, at most 3.8 ms: on a pattern the difference
+  cannot be heard.
+\item
+  The presets are only in the plugin's Preset menu: Ableton does not show
+  them in its list. To find a sound again in Ableton's browser, save it as
+  an Ableton preset.
+\item
+  A parameter added in a future version will appear at the end of
+  Ableton's parameter view, not next to the nearby controls in the
+  interface.
+\end{itemize}
+
+\end{document}

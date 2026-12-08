@@ -1,0 +1,445 @@
+% Manuale di Tape (fino al 7/12/2026 "Nastro"), versione interna 0.5. Si compila con:  pdflatex tape.tex  (due volte, per l'indice).
+\documentclass[11pt,a4paper]{article}
+\usepackage{stile}
+\usepackage{amsmath}
+\newunicodechar{½}{\ensuremath{\tfrac{1}{2}}}
+\newunicodechar{⅓}{\ensuremath{\tfrac{1}{3}}}
+\newunicodechar{⅔}{\ensuremath{\tfrac{2}{3}}}
+\manuale{Tape}{0.5}
+\begin{document}
+\maketitle
+\tableofcontents
+\bigskip
+
+Tape is a tape recorder that changes speed in time with the song. At each
+step of a pattern the tape goes at the written speed: normal, half,
+double, stopped, reversed, or it gets there gliding. The pitch follows the
+speed, as in a real recorder: at half speed the sound drops an octave, at
+double speed it rises an octave. With the glides you get the brakes and
+restarts typical of tape, in which the sound dies away falling or starts
+again rising.
+
+The pattern is made of two rows of text that repeat on their own, the
+times and the speeds. Latency is zero, so Tape can be played live without
+delays.
+
+In Ableton the plugin is called just ``Tape'', with no number, in the
+manufacturer folder Gianluca Mastrantonio. Name, files
+(\texttt{Tape.vst3} and \texttt{Tape.component}) and code (\texttt{Nsgm})
+stay fixed: every build replaces the installed one and all projects use
+the latest. This manual describes internal version 0.5, which is shown in
+small type in the interface together with the build date. The builds,
+with version, date and sources, are in \texttt{vst/compilati/Tape/}
+(those up to 0.4 in \texttt{vst/compilati/Nastro/}): to go back to one of
+them, copy its \texttt{.vst3} and \texttt{.component} into the Mac's
+plugin folders.
+
+Compared with 0.4, version 0.5 is in English. The plugin, which used to be
+called ``Nastro'', is now called ``Tape'', and the whole interface is in
+English: labels, menus, parameter names in Ableton, presets, reminders,
+live translation and drawing. The code \texttt{Nsgm} does not change, so
+Ableton recognises it as the same plugin: projects saved with ``Nastro''
+open with Tape and sound the same. Identifiers, order and meaning of the
+parameters do not change, nor does the sound. The name of a preset saved
+in Italian is shown with its English name. Decimals are written with a
+point. Before installing 0.5, remove the old \texttt{Nastro.vst3} and
+\texttt{Nastro.component} with \texttt{vst/togli\_vecchi.sh}.
+
+Compared with 0.3, version 0.4 adds at the end of the chain the safety
+limiter common to all the plugins, with instant attack, 100\,ms release
+and threshold at $-1$\,dBFS: the output never goes above 0\,dBFS. Below
+$-1$\,dBFS the limiter does not work and the sound is identical to 0.3
+sample by sample. Parameters and identifiers do not change.
+
+Compared with 0.2, version 0.3 changes these things. With the same
+settings the sound is identical to 0.2, and a project saved with 0.2 opens
+and sounds the same.
+
+\begin{itemize}
+\item Thirty-two presets in seven groups, in the Preset menu at the top
+  right. The presets are only in the plugin's menu and are not presented
+  to Ableton as programs.
+\item Parameter names in Ableton at most 14 characters long.
+\item Parameters in Ableton in the order of the interface, with the
+  identifier equal to the position. Automations and mappings made in
+  Ableton on 0.2 have to be redone once, because in 0.2 the identifier was
+  another number. The values saved in the project, instead, load as
+  before.
+\item The latency label, always 0 ms, now sits next to the version, to
+  make room for the preset menu.
+\end{itemize}
+
+Tests done on 0.3: the engine tests, as the engine did not change; every
+parameter a preset changes reaches the host inside a gesture, every row of
+every preset is accepted, Initial restores all the starting values and
+rows and a preset does not touch Mode, Anti-aliasing, Tape level and
+Start; a 0.2 state, played by 0.2 and 0.3 in the test host with four
+automations, gives output identical byte for byte, even after saving it
+again with 0.3; in the host the parameters have identifiers 0, 1, 2 and so
+on in the order of the interface, with no programs exposed; pluginval at
+level 10, including Steinberg's VST3 validator, passed.
+
+Compared with 0.1, version 0.2 only changed the name in Ableton, now
+without a number, and the code.
+
+\section{How it works}
+
+Tape continuously records what comes in on a circular tape at least 20
+seconds long. A playback head reads it back at the speed of the current
+step. The position of the head within the step is the integral of the
+speed: at speed 1 it advances one sample per sample, at speed 0.5 half a
+sample, at speed 0 it stays still.
+
+\subsection{At every step back to the present}
+
+At the start of every step the head realigns with the present. The delay
+therefore does not accumulate: a half-speed step falls behind, but the
+next step starts again from the point the song has reached. The starting
+point is chosen like this: the head never reads the future and touches
+the present at the furthest point of the step.
+
+\begin{description}
+\item[below 1] the head starts from the present and falls further and
+  further behind until the end of the step. A one-beat step at 0.5 ends
+  half a beat behind.
+\item[above 1] the head goes faster than the song, so it must start in
+  the past. The starting point is chosen so that it reaches the present
+  exactly at the end of the step. A one-beat step at speed 2 reads the two
+  beats just gone and ends on the present.
+\item[reversed] the head starts from the present and goes backwards, so it
+  reads in reverse what has just passed. A one-beat step in \texttt{1r}
+  ends two beats behind.
+\item[stopped] the head does not move and no sound comes out. Below 0.08
+  times the normal speed the level drops gently to silence, like a real
+  tape slowing down.
+\end{description}
+
+To read above normal speed without aliasing the head needs to look a
+little beyond the reading point. That is why a fast step ends just before
+the present: $16 \times \text{speed} + 2$ samples, that is 34 samples at
+speed 2, less than a millisecond at 48 kHz.
+
+\subsection{Pitch and quality}
+
+The pitch follows the speed exactly: in tests on a 440 Hz sine the speeds
+0.5, 0.75, 1.25, 1.5 and 2, reversed too, give the expected frequency
+within a thousandth of a cent. Up to speed 1 reading between one sample
+and the next uses Hermite interpolation. Above 1 it uses a sinc filter
+with a Kaiser window, 16 zeros wide on each side, which cuts everything
+that after the speed-up would end up above half the sample rate. In tests
+at speed 2 a sine at 15 kHz, which without the filter would fold back as a
+whistle at 18 kHz, comes out 92 dB down; a sine at 9 kHz, which becomes
+18 kHz, passes whole.
+
+\subsection{Step changes}
+
+When the step changes, the old head fades out and the new one comes in,
+over a time you set with Fade. With 3 ms, the starting value, the change
+makes no clicks. At 0 ms the cut is clean and you hear the jump, which is
+sometimes exactly the sound you want.
+
+\section{The controls}
+
+\begin{description}
+\item[Preset] at the top right. Initial restores all the starting values,
+  the others are described in the section The presets. A preset changes
+  the two rows, Glide, Min glide and Fade. It leaves Mode, Anti-aliasing,
+  Tape level and Start as they are. The name of the chosen preset is saved
+  with the project, together with the values.
+\item[Mode] with \emph{Insert} only the tape comes out: it is the normal
+  mode for a tape effect. With \emph{Mix} the dry signal stays whole and
+  the tape is added at its level, useful for doublings, octaves and
+  reversed tails over the clean sound.
+\item[Glide] the part of the step in which the speed changes, in the steps
+  with \texttt{\textasciitilde}. At 100\%, the starting value, the speed
+  reaches its destination right at the end of the step: it is the long
+  brake. At 20\% it gets there at once and then stays there.
+\item[Min glide] the glide never lasts less than this time, even on short
+  steps or with a low Glide. It goes from 0 to 1 s, starting at 20 ms. If
+  the step is shorter, the glide lasts the whole step.
+\item[Fade] the crossfade time at step changes, from 0 to 50 ms, starting
+  at 3 ms.
+\item[Anti-aliasing] on at the start. Off, speeds above 1 use the same
+  Hermite interpolation as the low speeds: the sound is dirtier, with the
+  whistles of aliasing on the highs, and the fast step reaches right up to
+  the present.
+\item[Tape level] the level of what comes out of the tape, from off to
+  $+12$ dB, starting at 0 dB.
+\end{description}
+
+\textbf{Names in Ableton.} Since 0.3 the names Ableton shows in the
+parameter view and in automations are at most 14 characters long, so they
+are not cut. In Tape all the names fit whole.
+
+\textbf{Order in Ableton.} Since 0.3 the parameters appear in Ableton in
+the order of the interface, from top to bottom and from left to right:
+Mode, Glide, Min glide, Fade, Anti-aliasing, Tape level, Start, Start
+quantize and Reference. Each parameter's identifier is its position in
+the list: 0, 1, 2 and so on, with Bypass at the end. Ableton saves
+automations and mappings with this number, which is why a new parameter,
+in a future version, will always go at the end of the list and no
+parameter will be removed. With Configure you still choose which
+parameters to show.
+
+\section{The rows}
+
+There are two rows: times and speeds. Each row repeats on its own, so if
+they have different lengths they drift against each other and the full
+combination repeats only after many steps. Under each row there is a
+fixed reminder of the symbols valid there, and under that the translation
+of what the plugin has understood, element by element. Invalid elements
+are written in red with the reason, and are ignored until you correct
+them.
+
+\subsection{Times}
+
+When the speed changes, in sixteenths, with the notation common to all
+the plugins.
+
+\begin{description}
+\item[numbers] sixteenths: \texttt{4} is one beat in 4/4, \texttt{2} an
+  eighth;
+\item[fractions] \texttt{1/2} is a thirty-second;
+\item[\texttt{t}] triplet: \texttt{2t} is two sixteenths in triplet, that
+  is $\tfrac{4}{3}$ of a sixteenth;
+\item[\texttt{s}] tape stopped: nothing comes out for that step. A stopped
+  step does not use up a speed of the speeds row, and a step with
+  \texttt{\textasciitilde} after it starts again gliding from 0.
+\end{description}
+
+\begin{verbatim}
+4 2 2 4 4        the cycle lasts 16 sixteenths in five steps
+4 4s 8           one beat, one beat of silence, half a bar
+2t 2t 2t 2       three triplet eighths and one straight eighth
+\end{verbatim}
+
+The summary line writes the length of the cycle with the unit explicit,
+for example ``cycle 16/16'' or ``cycle 6½/16'' if there are fractions.
+
+\subsection{Speeds}
+
+The row contains speeds, separated by spaces. The decimal separator can be
+the point or the comma: \texttt{0.5} and \texttt{0,5} are the same thing.
+You can also write fractions, like \texttt{3/4}.
+
+\begin{description}
+\item[\texttt{1}] normal speed, the sound passes as it is;
+\item[\texttt{0.5}] half speed, an octave down;
+\item[\texttt{2}] double speed, an octave up;
+\item[\texttt{0}] tape stopped, silence;
+\item[values in between] from 0 to 4: \texttt{1.5} is a fifth up,
+  \texttt{0.75} a fourth down, \texttt{4} two octaves up. The translation
+  writes the semitones;
+\item[\texttt{r}] reversed, after the number: \texttt{1r},
+  \texttt{0.5r};
+\item[\texttt{\textasciitilde}] gets there gliding, before or after the
+  number. The speed starts from the one the previous step ended with and
+  reaches the written one in the Glide time.
+\end{description}
+
+\begin{verbatim}
+1 0~ 1~ 2 0.5r     normal, brake, restart, double, half reversed
+1 0.5 2            normal, an octave down, an octave up
+0~ 1~              brakes for one step, restarts in the next
+1r~                from the previous speed glides to 1 reversed
+\end{verbatim}
+
+At the start of the pattern the previous speed counts as 1, so a
+\texttt{0\textasciitilde} as first step is a brake from normal speed. A
+glide between a forward speed and a reversed one passes through zero: the
+tape slows down, stops and starts again the other way.
+
+\section{Start}
+
+Start decides where the pattern begins, as in all the pattern plugins.
+
+\begin{description}
+\item[Start] off lets the clean dry signal through, and the tape fades out
+  in 5 ms. When it is switched on, the pattern restarts, always with a fade
+  of at least 5 ms. By drawing the Start automation in Ableton you decide
+  where the tape comes in in each section.
+\item[Start quantize] None, 1/16 or 1 bar. Switching on is snapped to the
+  next subdivision, so it starts in time even if the automation line does
+  not fall exactly on the grid. The starting value is 1/16.
+\item[Reference] with \emph{Song} the steps are counted from the start of
+  the song, and switching off and on does not move the grid: when switched
+  on you enter the step the song is playing. With \emph{Start} the first
+  step begins at the moment Start is switched on.
+\end{description}
+
+When the transport is stopped the pattern keeps running on an internal
+clock, at the song's tempo, so you can try the sound even without starting
+Ableton.
+
+\section{The drawing}
+
+In the middle there is the speed of the tape over time. Each line is one
+cycle of the times, starting from the current one, with up to three
+lines: this way you see how the speeds run over the steps when the two
+rows drift. Forward speeds are in blue, reversed ones in pink and below
+zero. The dashed lines mark speeds 1 and 2, and $-1$ when there are
+reversed steps. The step playing is in yellow, with the vertical line of
+the present and the dot of the current speed.
+
+Below there is how far the head is behind the present in the current
+cycle: the top line is the present, lower means further behind. You see
+the head falling behind in the slow steps, starting behind and rising
+back in the fast steps, dropping quickly in the reversed steps. On the
+left there is the largest delay of the cycle, in milliseconds.
+
+At the bottom there is the cycle of the pattern: the steps of the times,
+as wide as they last, and the speeds, with the step playing outlined. The
+caption says after how many time cycles the two rows line up again.
+
+\section{Examples}
+
+\begin{verbatim}
+brakes and restarts       times 4 4 4 4, speeds 1 0~ 1~ 1
+drums at double speed     times 2 2 4, speeds 2 1 2
+reversed pieces           times 4 4 8, speeds 1 1r 0.5r
+octaves on the guitar     times 4 4 8, speeds 0.5 2 1
+long brake on the voice   times 8 8, speeds 0~ 1~
+drifting rows             times 3 3 2, speeds 1 0.5 2 0~ 1~
+hard stop                 times 2 2 2 2s 4 4, speeds 1 2 0~ 1 0.5
+                          glide 30%
+reversed doubling         Mix, tape level -3 dB
+                          times 2 2 4 8, speeds 0.5r 2 1r 1.5
+\end{verbatim}
+
+\section{The presets}
+
+The presets are chosen from the Preset menu at the top right, divided into
+seven groups: Basic, Brakes and restarts, Pitches, Rock, Reverse, Pulses
+and cuts, Warped tape. There are thirty-two.
+
+A preset sets the movement of the tape: the two rows of times and speeds,
+Glide, Min glide and Fade. A preset does not touch Mode, Anti-aliasing,
+Tape level, Start, Start quantize and Reference, because they depend on
+how you use the plugin in the track. Every parameter that changes reaches
+Ableton as if you had turned its knob: Ableton's parameter view shows the
+new values at once.
+
+The name of the chosen preset is saved with the project. When you reopen
+the project the preset is not applied again: the saved values and rows
+apply, including those you changed by hand after choosing it. The menu
+shows the name of the last preset chosen even if you then changed
+something. A project saved before 0.5 shows the English name of the
+preset. The presets are not visible to Ableton as programs, so Ableton
+cannot change them on its own. A preset you like, even modified, can be
+saved as an Ableton preset with the device's save button.
+
+The levels were checked in Insert mode with Tape level at 0\,dB, the
+starting values, and with an input at $-9$\,dBFS peak: a rhythm guitar, a
+synthetic voice, drums and a pure sine. The tape does not raise the peak:
+no preset goes above $-8.6$\,dBFS, almost always the peak stays that of
+the input. The presets with muted or stopped steps have a lower average
+volume, because part of the time is silence.
+
+For songs with drums and guitars: Brakes and restarts has the tape stops
+at the end of the bar or on every beat; Pitches jumps by octave, fifth and
+fourth in time; Rock has the octave roll with the final brake and a
+hard-cut gate; Reverse rewinds the sound in time. Pulses and cuts is the
+group closest to Alva Noto: thirty-second fragments with a hard cut, like
+the pulses every 250\,ms of Eighth pulses, or dots two octaves up and
+down. Warped tape makes the speed sway gently, like a badly stretched or
+worn tape. In the middle column there are the two rows and, when they are
+not the starting ones, the glide, the min glide and the fade.
+
+\subsection{Basic}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{6.4cm}}
+Preset & Rows & What it does \\
+\hline
+Initial & times \texttt{4 2 2 4 4}\newline speeds \texttt{1 0\textasciitilde{} 1\textasciitilde{} 2 0.5r} & the starting values: brake, restart, octave up and half speed reversed \\
+Octave every beat & times \texttt{4}\newline speeds \texttt{1 2} & one beat at normal speed and one at double, an octave up \\
+Half bar down & times \texttt{8}\newline speeds \texttt{1 0.5} & half a bar normal and half at half speed, an octave down \\
+Shifted rows & times \texttt{3 3 2}\newline speeds \texttt{1 0.5 2 1r} & times in 3 3 2 and four different speeds: the two rows meet every two bars \\
+Breath & times \texttt{8}\newline speeds \texttt{1 0.75\textasciitilde{} 1\textasciitilde{}} & every half bar the tape drops a fourth gliding and then rises again \\
+\end{longtable}
+
+\subsection{Brakes and restarts}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{6.4cm}}
+Preset & Rows & What it does \\
+\hline
+End-of-bar brake & times \texttt{12 4}\newline speeds \texttt{1 0\textasciitilde{}} & three normal beats, then the last beat brakes to a stop \\
+One-bar brake & times \texttt{16}\newline speeds \texttt{1 0\textasciitilde{}} & one normal bar and one that slows down little by little to silence \\
+Brake and restart & times \texttt{8}\newline speeds \texttt{0\textasciitilde{} 1\textasciitilde{}} & half a bar braking and half restarting from a stop \\
+Stop every beat & times \texttt{3 1}\newline speeds \texttt{1 0\textasciitilde{}} & on every beat the last sixteenth brakes: a tape stumbling in time \\
+Restart from stop & times \texttt{4 12}\newline speeds \texttt{0 1\textasciitilde{}}\newline glide 40\% & one beat stopped, then the tape restarts and reaches the right speed in just over a beat \\
+Eighth brake & times \texttt{1}\newline speeds \texttt{1 0\textasciitilde{}} & on every eighth one normal sixteenth and one braking: a tape stammer \\
+\end{longtable}
+
+\subsection{Pitches}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{6.4cm}}
+Preset & Rows & What it does \\
+\hline
+Eighth octave down & times \texttt{2}\newline speeds \texttt{1 0.5} & one normal eighth and one at half speed, an octave down \\
+Octave jumps & times \texttt{1}\newline speeds \texttt{1 2 0.5 2} & on every sixteenth the tape jumps between normal, octave up and octave down \\
+Fifth and fourth & times \texttt{2}\newline speeds \texttt{1 1.5 0.75 1} & on every eighth normal, a fifth up, a fourth down and normal again \\
+Octave glissando & times \texttt{4}\newline speeds \texttt{1 2\textasciitilde{}} & on alternate beats the tape rises an octave gliding, then drops back at once \\
+Two octaves & times \texttt{4}\newline speeds \texttt{4 1 0.25 1} & one beat two octaves up, one normal, one two octaves down and one normal \\
+\end{longtable}
+
+\subsection{Rock}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{6.4cm}}
+Preset & Rows & What it does \\
+\hline
+Dotted eighth octaves & times \texttt{3 3 2}\newline speeds \texttt{1 2 1} & steps in 3 3 2 normal, octave up and normal: the riff takes on a dotted feel \\
+Tape roll & times \texttt{1 1 1 1 4 4 4}\newline speeds \texttt{2 2 2 2 1 1 0\textasciitilde{}} & four sixteenths an octave up, two normal beats and a brake on the last beat \\
+Double accent & times \texttt{4 4 4 2 2}\newline speeds \texttt{1 1 1 2 2} & three normal beats and the last beat an octave up, in two eighths \\
+Stop and go & times \texttt{6 2s}\newline speeds \texttt{1}\newline hard cut & three full eighths and one muted with a hard cut: a gate made with the tape \\
+\end{longtable}
+
+\subsection{Reverse}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{6.4cm}}
+Preset & Rows & What it does \\
+\hline
+Reverse beats & times \texttt{4}\newline speeds \texttt{1 1r} & one beat forward and one reversed: the sound goes back in time \\
+Slow reverse & times \texttt{8}\newline speeds \texttt{1 0.5r} & half a bar normal and half reversed at half speed, an octave down \\
+Fast reverse & times \texttt{2}\newline speeds \texttt{1 2r} & one normal eighth and one reversed at double speed, an octave up \\
+Rewind & times \texttt{12 4}\newline speeds \texttt{1 2r\textasciitilde{}} & three normal beats, then the tape stops and rewinds accelerating \\
+\end{longtable}
+
+\subsection{Pulses and cuts}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{6.4cm}}
+Preset & Rows & What it does \\
+\hline
+Sixteenth gate & times \texttt{1 1s}\newline speeds \texttt{1}\newline hard cut & one sixteenth on and one off, with a hard cut: the tape becomes a gate \\
+Eighth pulses & times \texttt{1/2 3/2s}\newline speeds \texttt{1}\newline hard cut & on every eighth, that is every 250 ms at 120 bpm, a thirty-second of sound and then silence \\
+High dotted beat & times \texttt{1 2s}\newline speeds \texttt{2}\newline hard cut & every three sixteenths one sixteenth an octave up, with a hard cut \\
+High and low dots & times \texttt{1/2 1/2s}\newline speeds \texttt{4 0.25}\newline hard cut & on every sixteenth a thirty-second, alternately two octaves up and two octaves down \\
+Micro brakes & times \texttt{1/2}\newline speeds \texttt{1 0\textasciitilde{}}\newline min glide 0\,ms, fade 1\,ms & on every thirty-second the tape brakes and restarts: a buzz vibrating in time \\
+\end{longtable}
+
+\subsection{Warped tape}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{6.4cm}}
+Preset & Rows & What it does \\
+\hline
+Slow wow & times \texttt{8}\newline speeds \texttt{0.97\textasciitilde{} 1.03\textasciitilde{}} & every half bar the speed sways a little above and below: a badly stretched tape \\
+Fast flutter & times \texttt{1/2}\newline speeds \texttt{0.985\textasciitilde{} 1.015\textasciitilde{}}\newline min glide 0\,ms & on every thirty-second the speed trembles slightly: the flutter of a worn tape \\
+Siren & times \texttt{4}\newline speeds \texttt{0.5\textasciitilde{} 2\textasciitilde{}} & on every beat the tape glides down to an octave below and then up to an octave above \\
+\end{longtable}
+
+\section{Known limits}
+
+\begin{itemize}
+\item The tape is just over 20 s long. A very long slow or reversed step
+  can fall further behind than that: from that point the step is silent
+  until the next step. This happens for example with a 64-sixteenth step
+  in \texttt{1r} below about 90 bpm.
+\item A fast step at the start of playback reads a past that does not yet
+  exist, so its first part is silence.
+\item With anti-aliasing on, a fast step ends 34 samples before the
+  present at speed 2 and 66 at speed 4: at the next step there is a small
+  jump forward, covered by the fade.
+\item The grid of the steps is counted from the start of the song and not
+  from the start of the bar: with time signature changes the pattern does
+  not realign to the bar.
+\item Without quantization, switching Start on is only as precise as the
+  audio block Ableton passes to the plugin.
+\item The presets are only in the plugin's menu: to have them in Ableton's
+  browser save an Ableton preset.
+\item A parameter added in a future version will appear at the end of
+  Ableton's parameter view, not next to its neighbours.
+\end{itemize}
+
+\end{document}

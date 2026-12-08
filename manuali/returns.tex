@@ -1,0 +1,459 @@
+% Manuale di Returns (fino al 7/12/2026 "Ritorni"), versione interna 0.6. Si compila con:  pdflatex returns.tex  (due volte, per l'indice).
+\documentclass[11pt,a4paper]{article}
+\usepackage{stile}
+\usepackage{amsmath}
+\newunicodechar{½}{\ensuremath{\tfrac{1}{2}}}
+\newunicodechar{⅓}{\ensuremath{\tfrac{1}{3}}}
+\manuale{Returns}{0.6}
+\begin{document}
+\maketitle
+\tableofcontents
+\bigskip
+
+Returns is a delay in which you decide the rhythm of the echoes. The dry
+signal always passes whole and the echoes are added on top, each at the
+point written in the pattern. Everything you play gets its own series of
+echoes, and with feedback the series starts again softer and darker. The
+echoes can also be reversed, in pieces, as in a reverse delay.
+
+Version 0.2, compared with 0.1, added drift, which slowly shifts the
+echoes against the grid in the manner of Steve Reich, wear, which damages
+the loop at every cycle, and input freeze, which turns Returns into a
+looper that degrades on its own. There are also the Start parameter, the
+live translation of the pattern and the new way of writing sums.
+
+In Ableton the plugin is called just ``Returns'', with no number, in the
+manufacturer folder Gianluca Mastrantonio. Name, files
+(\texttt{Returns.vst3} and \texttt{Returns.component}) and code
+(\texttt{Rtgm}) stay fixed: every build replaces the installed one and all
+projects use the latest. This manual describes internal version 0.6, which
+is shown in small type in the interface together with the build date. The
+builds, with version, date and sources, are in
+\texttt{vst/compilati/Returns/} (those up to 0.5 in
+\texttt{vst/compilati/Ritorni/}): to go back to one of them, copy its
+\texttt{.vst3} and \texttt{.component} into the Mac's plugin folders.
+
+Compared with 0.5, version 0.6 is in English. The plugin, which used to be
+called ``Ritorni'', is now called ``Returns'', and the whole interface is
+in English: labels, menus, parameter names in Ableton, presets, reminder,
+live translation and drawing. The code \texttt{Rtgm} does not change, so
+Ableton recognises it as the same plugin: projects saved with ``Ritorni''
+open with Returns and sound the same. Identifiers, order and meaning of
+the parameters do not change, nor does the sound. The name of a preset
+saved in Italian is shown with its English name. Decimals are written with
+a point. Before installing 0.6, remove the old \texttt{Ritorni.vst3} and
+\texttt{Ritorni.component} with \texttt{vst/togli\_vecchi.sh}.
+
+Compared with 0.4, version 0.5 changes the order of the parameters in
+Ableton, which is now that of the interface (see Order in Ableton), and
+the names, which stay within 14 characters with the abbreviations common
+to the other plugins. Each parameter's identifier is its position in the
+list, so automations and mappings made in Ableton with earlier versions
+have to be redone once, while the values saved in the project load as
+before. In addition, at the end of the chain there is the safety limiter
+common to all the plugins, with instant attack, 100\,ms release and
+threshold at $-1$\,dBFS: the output never goes above 0\,dBFS. Below
+$-1$\,dBFS the limiter does not work and the sound is identical to 0.4
+sample by sample.
+
+Compared with 0.3, version 0.4 adds the Preset menu at the top right, with
+eleven presets in five groups, described in the section The presets.
+Parameters, identifiers and sound do not change: a project saved with 0.3
+opens and sounds the same. Version 0.3, compared with 0.2, only changed
+the name in Ableton, now without a number, and the code.
+
+\section{The pattern}
+
+The pattern is a row of numbers in sixteenths. Each number says how long
+after the previous one an echo arrives, and the first is counted from the
+note. The sixteenth is a fixed length that does not depend on the time
+signature: in 4/4 a beat contains 4 and a bar 16.
+
+With \texttt{3\ 3\ 2}, if you play a note, you hear this:
+
+\begin{verbatim}
+sixteenths: 0      3      6      8
+            note   echo 1 echo 2 echo 3
+\end{verbatim}
+
+The cycle lasts as long as the sum of the pattern, here 8 sixteenths, and
+with feedback the series starts again after the last echo: the first echo
+of the second cycle arrives at 8 + 3 = 11 sixteenths.
+
+The pattern is applied with Enter. If the text is not valid it turns red
+and the previous pattern stays in use. Under the field there is a fixed
+reminder line with only the symbols valid in Returns, and under that the
+live translation: while you type, the plugin shows word by word what it
+has understood, for example ``echo after 3/16'', ``rest ½/16'' or ``echo
+after 1⅓/16 reversed''. An invalid word appears in red with the reason
+written out, for example ``'2x': letter 'x' not recognised, use t, r or
+s''. The symbol \texttt{\textasciitilde{}} (glide) makes no sense here and
+is flagged. Numbers go from 1/8 of a sixteenth to 16 sixteenths, and
+fractions are written with the slash, for example \texttt{1/2} for a
+thirty-second. You can write up to 32 values, for a maximum sum of 64
+sixteenths (four bars in 4/4); what goes beyond the maximum sum is
+ignored.
+
+\subsection{Suffixes}
+
+The suffixes are written right after the number, in any order, and can be
+combined.
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{t} is a triplet: \texttt{Nt} is N sixteenths in triplet, that is
+  N × 2/3. \texttt{1t} is a sixteenth triplet, \texttt{2t} an eighth
+  triplet, \texttt{4t} a quarter triplet. Three \texttt{2t} in a row take
+  up exactly one beat.
+\item
+  \texttt{r} makes the echo reversed, as explained below.
+\item
+  \texttt{s} is a rest. \texttt{Ns} lets N sixteenths pass but there is no
+  echo at that point. With \texttt{3\ 3s\ 2} the echoes arrive at 3 and at
+  8 sixteenths, and at 6 nothing happens. A rest cannot be reversed, so an
+  \texttt{r} written together with the \texttt{s} is ignored.
+\end{itemize}
+
+Rests do not count as echoes for decay and darkening. With
+\texttt{3\ 3s\ 2} the echo at 8 sixteenths is the second echo, so it is a
+little softer and a little darker than the first, as if the rest were not
+there; the rest only moves the moment it arrives.
+
+Under the translation a line summarises the sum, how many echoes there
+are and how many are reversed, and how often the cycle starts again.
+Lengths are always in sixteenths, with the whole or mixed number: ``sum
+8/16'', ``sum 6½/16'', ``sum 10½/16''. The line is green when the pattern
+contains at least one echo and red when it contains only rests.
+
+\section{Reversed echoes}
+
+An echo with \texttt{r} arrives in its place in the pattern but plays
+reversed, in pieces as long as its number. To play a stretch of sound
+backwards you need to have already recorded all of it, so the plugin cuts
+the sound into pieces and plays each piece backwards as soon as it is
+complete. If the piece contains a freshly plucked guitar note, you first
+hear the tail swelling in volume and the attack at the end.
+
+With \texttt{3\ 3\ 2r} the first two echoes are normal, at 3 and 6
+sixteenths, while the third arrives at 8 sixteenths and is reversed in
+2-sixteenth pieces. With \texttt{4r} as the only echo you get the classic
+reverse delay, in quarter-note pieces.
+
+The piece is as long as its number and the echo always arrives at least
+after that time, so there is always all the material to reverse and no
+shortening is needed. You can have a late echo with short pieces: with
+\texttt{8\ 1r} the second echo arrives at 9 sixteenths and is reversed in
+one-sixteenth pieces.
+
+The pieces are aligned with the grid of the song, counted from the start,
+so the swelling tails peak on the beats. With the transport stopped the
+grid follows an internal clock at Ableton's tempo. When the transport
+jumps (a loop, a repositioning) the reversed echoes pass from the old grid
+to the new one with a short crossfade.
+
+\section{Drift}
+
+Drift shifts all the echoes against the grid, a little at a time. The
+\textbf{Drift} control says by how many milliseconds the echo times grow
+at every bar, from $-50$ to $+50$ ms. With $+10$ ms, after one bar every
+echo arrives 10 ms later, after two bars 20 ms later, and so on. It is the
+principle of Steve Reich's Piano Phase: two copies of the same material
+slowly moving apart and creating new rhythms as they go out of phase. With
+a negative value the echoes instead move closer to the dry signal.
+
+The shift is continuous, so drift also slightly changes the pitch of the
+echoes, like a tape slowing down just a little. With $+10$ ms per bar and
+120 BPM the difference is about 0.5\%, that is less than ten cents. The
+feedback cycles shift too: on the second cycle the shift is double, on the
+third triple.
+
+\textbf{Return} says after how many bars the echoes realign with the
+grid, from 1 to 32, or ``never''. The return happens with a 50 ms
+crossfade between the shifted echoes and the aligned ones, so without
+clicks. With ``never'' the drift grows up to a maximum of 2 seconds and
+then stays there.
+
+The bars are counted from the start of the song, or from switching Start
+on if the reference is Start. Under the controls a line says how much the
+drift is at this moment and in how many bars the return comes. In the
+drawing the echoes really move, and a white tick marks the place they
+would have without drift.
+
+A negative drift cannot bring an echo before the sound that generates it.
+The plugin stops it when the nearest echo would arrive a few samples from
+the dry signal; with a reversed echo whose piece is as long as its delay,
+for example \texttt{4r} on its own, the negative drift therefore stays at
+zero.
+
+\section{Wear}
+
+Wear damages the sound at every feedback cycle, on top of the darkening.
+It acts only on the cycles, so the first series of echoes stays clean, and
+with feedback at zero it does nothing.
+
+\textbf{Wear} is the amount, from 0 to 100\%. Two switches choose the
+types. \textbf{Noise} replaces part of the sound at every cycle with a
+tape hiss that follows its volume, so silence stays silence and the loop
+does not gain energy. \textbf{Holes} opens small gaps in the sound at
+every cycle, like a damaged tape: with little wear a 5 ms hole every 2
+seconds, at maximum a 40 ms hole every 150 ms. Since every cycle passes
+through the feedback again, noise and holes accumulate and the sound
+crumbles cycle after cycle.
+
+\textbf{Randomness} of the wear goes from 0 to 100\%. At 0 the holes are
+regular, always at the same distance and of the same length; going up,
+distances and lengths become irregular. The random generator always
+restarts from the same seed when the transport starts and when Start is
+switched on, so two playbacks of the same passage sound identical,
+whatever the randomness.
+
+\section{Freeze input}
+
+\textbf{Freeze input} is an automatable switch. When it is on, new sound
+stops entering the echoes: the dry signal keeps passing, but what you play
+no longer reaches the feedback. At the same moment the feedback is brought
+to 100\%, so what was in the cycle keeps going round on its own, always the
+same. Returns becomes a looper.
+
+With darkening and wear the frozen loop degrades at every cycle, like
+William Basinski's Disintegration Loops. Without darkening and without
+wear it stays identical for as long as you want. A soft limiter steps in
+only above $-1$ dBFS, for safety, and does not touch normal levels. When
+you switch the freeze off the set feedback returns, with a fade, and the
+loop dies away in the usual way. The input closes and reopens with a 5 ms
+ramp, without clicks.
+
+\section{Start}
+
+\textbf{Start} is an automatable switch that decides from where the plugin
+starts working. Off, the plugin lets only the dry signal through and new
+sound does not enter the echoes; what was already sounding, that is the
+echoes and the feedback cycles, dies away naturally. With Start off, the
+freeze does not hold the loop either. When you switch it on the input
+reopens at that point.
+
+\textbf{Start quantize} snaps switching on to the next subdivision: None,
+the next sixteenth (the default) or the start of the next bar. It is
+needed because Ableton's automations are not always sample-accurate.
+
+\textbf{Reference} chooses where the grid of the reversed pieces and the
+bars of the drift are counted from. With Song, the default, they are
+counted from the start of the song as in 0.1. With Start they are counted
+from the moment you switch Start on, and they also restart from the top
+when the transport starts and after a jump, for example at every pass of a
+loop.
+
+\section{Parameters}
+
+\textbf{Preset.} At the top right, chooses one of the presets described in
+the section The presets. Initial restores all the starting values and the
+starting pattern. A preset leaves Dry, Echo, Freeze input, Start, Start
+quantize and Reference as they are, and the name of the chosen preset is
+saved with the project together with the values.
+
+\textbf{Decay.} How much each echo drops compared with the previous one.
+At 25\% each echo has three quarters of the volume of the one before; at
+0\% all echoes have the same volume.
+
+\textbf{Feedback.} How much the series comes back at every cycle, from 0 to
+95\%. At 0 you hear the pattern only once; at 50\% each cycle has half the
+volume of the previous one. Under the control a line says roughly how many
+cycles stay above $-60$ dB, for example about 10 cycles at 50\%. The limit
+at 95\% keeps the delay always stable.
+
+\textbf{Darkening.} A low-pass that darkens each echo a little more than
+the previous one, and keeps darkening in the feedback cycles too. At 0 it
+filters nothing. The higher it is, the darker and softer the distant
+echoes become.
+
+\textbf{Dry and Echo.} The levels of the incoming signal and of the sum of
+the echoes, in dB. With Dry at minimum ($-\infty$) you hear only the
+echoes, useful when Returns is on a send.
+
+\textbf{Fade (reverse).} The length of the fades at the edges of the
+reversed pieces, in milliseconds, against clicks. With low values the
+pieces are sharper, with high values softer. It does not affect the normal
+echoes.
+
+All parameters, including those of drift, wear, freeze and Start, can be
+automated in Ableton. The pattern is not a parameter but is saved with the
+project.
+
+\textbf{Names in Ableton.} The names Ableton shows in the parameter view
+and in automations are at most 14 characters long, so they are not cut.
+In Returns all the names fit whole; Fade (reverse) is called just Fade.
+
+\textbf{Order in Ableton.} Since 0.5 the parameters appear in Ableton in
+the order of the interface, from top to bottom and from left to right:
+Decay, Feedback, Darkening, Dry, Echo, Fade, Drift, Return, Freeze input,
+Wear, Randomness, Noise, Holes, Start, Start quantize and Reference. Each
+parameter's identifier is its position in the list: 0, 1, 2 and so on,
+with Bypass at the end. Ableton saves automations and mappings with this
+number, which is why a new parameter, in a future version, will always go
+at the end of the list and no parameter will be removed. Automations and
+mappings made with versions before 0.5 have to be redone once. With
+Configure you still choose which parameters to show.
+
+\section{The drawing}
+
+At the bottom the drawing shows the echoes over time as bars as tall as
+their level. The grey bar at the start is the dry signal, the blue bars
+are the normal echoes, the orange ones with the ◀ sign are the reversed
+echoes, with a triangle showing the reversed piece. Rests are empty
+spaces. The lighter vertical lines separate the feedback cycles, which are
+drawn fainter; the drawing shows at most four of them. With drift the
+echoes move and a white tick marks their place without drift. When the
+freeze is on, or Start is off, a label in the drawing says so.
+
+\section{Tempo}
+
+The echoes follow Ableton's tempo even with the transport stopped, using
+the project's BPM. When the tempo changes slowly, as in an automation
+ramp, the echoes glide smoothly onto the new times. When it changes
+suddenly, the plugin passes from the old times to the new ones with a
+40 ms crossfade, so as not to change the pitch of the echoes. Pattern
+changes also happen with a short fade of the echoes, and the tail already
+in the feedback continues with the new times.
+
+\section{The presets}
+
+The presets are chosen from the Preset menu at the top right, divided into
+five groups: Basic, Reverse, Rock, Tape, Microsounds. There are eleven,
+and the first, Initial, restores all the starting values and the starting
+pattern.
+
+A preset sets the echoes: the pattern, Decay, Feedback, Darkening, Fade,
+Drift, Return, Wear, Noise, Holes and Randomness. It does not touch Dry,
+Echo, Freeze input, Start, Start quantize and Reference, because they
+depend on how you use the plugin in the track, for example on a send.
+Every parameter that changes reaches Ableton as if you had turned its
+knob, so Ableton's parameter view shows the new values at once.
+
+The name of the chosen preset is saved with the project. When you reopen
+the project the preset is not applied again: the saved values and pattern
+apply, including those you changed by hand after choosing it, and the
+menu shows the name of the last preset chosen. A project saved before 0.6
+shows the English name of the preset. The presets are not visible to
+Ableton as programs, so Ableton cannot change them on its own. A preset
+you like, even modified, can be saved as an Ableton preset with the
+device's save button.
+
+The levels were checked with Dry at 0\,dB and Echo at $-6$\,dB, the
+starting values, with a guitar, drums, a pure sine and a synthetic voice
+at $-9$\,dBFS peak. The echoes are added to the dry signal, and since 0.5
+the safety limiter at the end of the chain keeps the output below
+0\,dBFS. The worst case is the pure sine, because at 120\,bpm the echoes
+reach it in phase: Initial reaches $-0.6$\,dBFS and no other preset
+exceeds it. With guitar, drums and voice no preset goes above
+$-1.6$\,dBFS. If you raise the Feedback of a preset or lower the Decay,
+check the output level: the limiter protects, but if it works often it
+squashes the echoes.
+
+Basic has the simplest rhythmic delays, including the rock dotted eighth.
+Reverse has the classic reverse delay in quarters and two variants in
+which the phrase wraps around itself or arrives swelling. Rock turns every
+hit into a dying sixteenth roll. Tape uses drift, with the echoes moving
+away from the tempo and coming back into place, and wear, designed to be
+used with Freeze input. Microsounds breaks an attack into a rain of
+thirty-second grains. In the middle column there are the pattern, Decay
+(dec.), Feedback (fb.) and Darkening (dark.), and the other parameters
+only when they are not the starting ones.
+
+\subsection{Basic}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{4.8cm}>{\raggedright\arraybackslash}p{6.4cm}}
+Preset & Settings & What it does \\
+\hline
+Initial & \texttt{3 3 2}\newline dec.\ 25\%, fb.\ 30\%, dark.\ 30\% & the starting values: three echoes in 3 3 2 dying in a few cycles \\
+Dotted eighth & \texttt{3}\newline dec.\ 0\%, fb.\ 45\%, dark.\ 35\% & the classic rock delay: an echo every three sixteenths that comes back softer and darker at every cycle \\
+Triplets & \texttt{2t 2t 2t}\newline dec.\ 20\%, fb.\ 30\%, dark.\ 30\% & three echoes in triplet eighths over one beat, then the cycle starts again softer \\
+Hole in the middle & \texttt{3 3s 2}\newline dec.\ 40\%, fb.\ 50\%, dark.\ 60\% & two echoes per cycle with a rest in between, darker and darker cycle after cycle \\
+\end{longtable}
+
+\subsection{Reverse}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{4.8cm}>{\raggedright\arraybackslash}p{6.4cm}}
+Preset & Settings & What it does \\
+\hline
+Quarter reverse & \texttt{4r}\newline dec.\ 0\%, fb.\ 45\%, dark.\ 20\%\newline fade 6\,ms & the classic reverse delay: every beat comes back reversed, with the tail swelling onto the beat \\
+Back and forth & \texttt{3 2r 3r}\newline dec.\ 15\%, fb.\ 35\%, dark.\ 30\% & one normal echo and two reversed in different pieces: the phrase wraps around itself \\
+Reverse waves & \texttt{8r 8r}\newline dec.\ 10\%, fb.\ 60\%, dark.\ 55\%\newline fade 12\,ms & two reversed echoes in half-bar pieces, long and dark: the sound arrives swelling \\
+\end{longtable}
+
+\subsection{Rock}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{4.8cm}>{\raggedright\arraybackslash}p{6.4cm}}
+Preset & Settings & What it does \\
+\hline
+Fading roll & \texttt{1 1 1 1 1 1 1 1}\newline dec.\ 35\%, fb.\ 0\%, dark.\ 40\% & eight sixteenth echoes falling and darkening: every hit becomes a dying roll \\
+\end{longtable}
+
+\subsection{Tape}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{4.8cm}>{\raggedright\arraybackslash}p{6.4cm}}
+Preset & Settings & What it does \\
+\hline
+Drifting tape & \texttt{4 4}\newline dec.\ 20\%, fb.\ 35\%, dark.\ 35\%\newline drift $+15$\,ms, return every 8 bars & half-bar echoes drifting away from the tempo by 15\,ms per bar and coming back into place every 8 bars \\
+Worn loop & \texttt{6 2}\newline dec.\ 30\%, fb.\ 45\%, dark.\ 50\%\newline wear 45\% & two echoes per cycle, at 6 and 8 sixteenths, and a feedback that adds tape noise and holes at every cycle: with Freeze input the loop crumbles \\
+\end{longtable}
+
+\subsection{Microsounds}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{4.8cm}>{\raggedright\arraybackslash}p{6.4cm}}
+Preset & Settings & What it does \\
+\hline
+Thirty-second grains & \texttt{1/2} eight times\newline dec.\ 40\%, fb.\ 20\%, dark.\ 0\%\newline fade 1\,ms & eight thirty-second echoes, bright and without darkening: an attack becomes a rain of grains in time \\
+\end{longtable}
+
+\section{Examples}
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{3\ 3\ 2}, Decay 25\%, Feedback 30\%, Darkening 30\%: the
+  starting point, a rhythmic delay dying in a few cycles.
+\item
+  \texttt{4r}, Decay 0\%, Feedback 45\%: classic reverse delay in quarter
+  notes, with the tails swelling onto the beats.
+\item
+  \texttt{3\ 2r\ 3r}: one normal echo followed by two reversed echoes in
+  different pieces, for phrases that wrap around themselves.
+\item
+  \texttt{3\ 3s\ 2}, Feedback 75\%, Darkening 60\%: two echoes per cycle
+  with a hole in the middle, moving away and getting darker and darker.
+\item
+  \texttt{2t\ 2t\ 2t}: three echoes in triplet eighths over one beat.
+\item
+  \texttt{4\ 4}, Feedback 35\%, Drift $+15$ ms, Return every 8 bars: the
+  echoes move away from the phrase that generates them and after eight
+  bars come back in time.
+\item
+  \texttt{3\ 3\ 2}, Feedback 60\%, Wear 45\%, Randomness 30\%: play a
+  phrase, switch on Freeze input and lower the Dry; the loop goes on by
+  itself and crumbles cycle after cycle.
+\end{itemize}
+
+\section{Known limits}
+
+\begin{itemize}
+\tightlist
+\item
+  No pan: all echoes are in the same position as the incoming signal.
+\item
+  The sum of the pattern reaches at most 64 sixteenths and the values go
+  from 1/8 of a sixteenth to 16 sixteenths.
+\item
+  The delay memory is enough for tempos from 40 BPM up with the maximum
+  sum of the pattern; slower, the furthest echoes are brought closer.
+\item
+  The grid of the reversed pieces is counted from the start of the song
+  (or from switching Start on) and not from the start of the bar, so with
+  a time signature change the pieces stay on the sixteenth grid but not on
+  the start of the bar. The same goes for the bars of the drift.
+\item
+  Drift slightly changes the pitch of the echoes while they move, and
+  negative drift is limited by the echo closest to the dry signal.
+\item
+  The noise of the wear is the same in both channels.
+\item
+  Without quantization switching Start on has the precision of the audio
+  block Ableton passes to the plugin.
+\end{itemize}
+
+\end{document}

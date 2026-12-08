@@ -1,0 +1,361 @@
+% Manuale di Spectrum (fino al 7/12/2026 "Spettro"), versione interna 0.5. Si compila con:  pdflatex spectrum.tex  (due volte, per l'indice).
+\documentclass[11pt,a4paper]{article}
+\usepackage{stile}
+\usepackage{amsmath}
+\newunicodechar{⅛}{\ensuremath{\tfrac{1}{8}}}
+\newunicodechar{½}{\ensuremath{\tfrac{1}{2}}}
+\newunicodechar{⅓}{\ensuremath{\tfrac{1}{3}}}
+\newunicodechar{⅔}{\ensuremath{\tfrac{2}{3}}}
+\manuale{Spectrum}{0.5}
+\begin{document}
+\maketitle
+\tableofcontents
+\bigskip
+
+Spectrum breaks the sound down into its frequencies many times a second,
+transforms it and puts it back together. It has four sections in a chain,
+which are switched on one by one: the pattern snapshots, which freeze the
+spectrum on the rhythm you write, the strongest harmonics, which reduce
+the sound to a few pure components, the spectral chord, which moves every
+component to the nearest note of a chord, and the stretch, which widens or
+narrows the distances between the components up to the sound of a bell.
+The sections work in the order in which they are written, so a snapshot
+also goes through the three following sections.
+
+\section{How it works}
+
+The sound comes in in windows that overlap four times, and for each window
+the plugin computes the spectrum. A component is a peak of the spectrum: a
+guitar note has one for each harmonic, a noise has very many small ones.
+For each component the plugin knows the true frequency, derived from the
+phase difference between neighbouring windows, and so it can move it
+precisely or hold it still over time by advancing the phase as a real
+sound would.
+
+With all sections off the sound comes out identical to how it went in,
+only delayed by the latency, which Ableton compensates for on its own.
+
+\section{1. Pattern snapshots}
+
+On the points of a times row the spectrum is captured and held until the
+next snapshot. The sound thus stops on a chord, a timbre or a vowel, and
+moves forward in jumps on the written rhythm. Each snapshot is the window
+that starts exactly on the grid point, so it catches the attack of the
+note falling there. Thanks to the latency, in the output compensated by
+Ableton the snapshot starts sounding right on that point.
+
+The snapshots do not sound metallic. The phase of each component advances
+with its frequency, and the points of the spectrum that belong to the
+same component stay locked together, so a held sine stays a sine at its
+pitch and volume.
+
+\subsection{The times row}
+
+The notation is that of all the pattern plugins. Numbers are sixteenths,
+fractions are allowed, \texttt{t} means triplet and \texttt{s} skips the
+snapshot of that step, leaving the previous one held. The row repeats from
+the top and is applied with Enter. For example:
+
+\begin{verbatim}
+4 2 2s
+\end{verbatim}
+
+With this row there is a snapshot on the first beat and one on the second,
+while the step \texttt{2s}, which starts halfway through the second beat,
+captures nothing, and the second snapshot stays held until the next
+cycle. The cycle lasts 8/16. With \texttt{4t} the step lasts 2⅔/16 and
+with \texttt{1/2} a thirty-second. Values go from ⅛/16 to 16/16, the sum
+of the row up to 64/16, and up to 32 values fit. The letters \texttt{r}
+and \texttt{\textasciitilde} make no sense here and are flagged as
+errors.
+
+Under the field there is the reminder of the valid symbols and, while you
+type, the translation of what the plugin has understood, for example
+``snapshot, holds 4/16 · skip 2/16''. Words that do not work are in red
+with the reason written next to them, and until the text is valid the
+previous row stays.
+
+\subsection{Controls}
+
+\begin{description}
+\item[Blend] how much of the snapshot you hear compared with the input. At
+100\% during the snapshot you hear only it, at 50\% snapshot and input are
+mixed, at 0\% only the input remains. Before the first snapshot the input
+always passes.
+\item[Transition] how soft the change from one snapshot to the next is, as
+a percentage of the length of the step. At 0 the change is hard (it still
+lasts a millisecond, so as not to click), at 100 the new snapshot rises
+over the whole step while the old one fades out.
+\end{description}
+
+\section{2. Strongest harmonics}
+
+In each window the plugin keeps only the N strongest components, from 1 to
+32, and throws away the rest, including the noise around them. With a
+small N guitar or piano become a few pure, glassy sines, very close to
+Alva Noto's sine sounds. With a large N the sound stays recognisable but
+gets cleaned up. Since the choice is redone at every window, when two
+components have almost the same strength they can alternate, and you hear
+a slight shimmer.
+
+\section{3. Spectral chord}
+
+Every component moves towards the nearest note of a chord you write.
+Whatever comes in, guitar, voice or noise, starts singing that chord while
+keeping its own grain. The amount goes from 0, where nothing moves, to
+100\%, where everything ends up on the notes of the chord, and in between
+the shift is partial, like a more or less strong magnet.
+
+The chord is written with note names, English or Italian, and applies in
+all octaves:
+
+\begin{verbatim}
+C Eb G Bb
+Do Mib Sol Sib
+\end{verbatim}
+
+The accidentals are \texttt{\#} and \texttt{b}, for example
+\texttt{F\#}, \texttt{Bb}, \texttt{Eb}. An octave number, as in
+\texttt{A3}, is accepted but does not count. A repeated note is flagged,
+and an enharmonic spelling is translated with the name used by the
+plugin, for example \texttt{E\#} becomes ``F (written E\#)''. Up to 12
+notes fit.
+
+\section{4. Stretch}
+
+Widens or narrows the distances between the components. The reference is
+the lowest component among the strong ones, which stays still, and the
+others move away or closer in proportion to their distance. With positive
+values the high harmonics rise more than the low ones and the sound
+becomes metallic, like a bell or a struck bar. With negative values they
+squeeze together and the sound becomes darker and more ``closed''. At
++40\% the second harmonic of a note at 200 Hz goes from 400 to about
+459 Hz, the fourth from 800 to about 1056 Hz.
+
+\section{Quality and latency}
+
+\begin{description}
+\item[Fine] long windows, with good frequency resolution and about 43 ms
+of latency at 48 kHz.
+\item[Fast] windows four times shorter, with about 11 ms of latency, less
+precise frequencies and sharper attacks.
+\end{description}
+
+The latency is declared to Ableton, which compensates for it in playback.
+When you play live through Spectrum, instead, the latency can be heard,
+and that is why the fast mode exists. The windows adapt to the sample
+rate, so the latencies in milliseconds stay similar even at 96 kHz. Both
+modes always run, so switching from one to the other is a 20 ms crossfade
+without interruptions, but the latency changes and so Ableton realigns the
+track.
+
+\section{Output and Start}
+
+\begin{description}
+\item[Dry] the clean signal, delayed by the latency like the effect. By
+default it is off, because with the effect on at 100\% and the sections
+off you would hear the sound twice.
+\item[Effect] the level of the transformed sound.
+\item[Start] off lets the clean sound through, with a 10 ms fade, and the
+snapshots in progress fade out. When switched on the times row restarts
+from the first step.
+\item[Start quantize] snaps switching on to the next subdivision: None,
+1/16 or 1 bar. The default is 1/16, which makes up for automations that
+are not sample-accurate.
+\item[Reference] with Song the snapshot times are counted from the start
+of the song, with Start from the moment Start is switched on.
+\end{description}
+
+\textbf{Names in Ableton.} The names Ableton shows in the parameter view
+and in automations are at most 14 characters long, so they are not cut.
+Where they do not fit they are shortened, always with the same
+abbreviations in all the plugins: in Spectrum Snapshot blend becomes Snap
+blend, Strongest harmonics becomes Top harmonics and How many harmonics
+becomes Harmonics.
+
+\textbf{Order in Ableton.} Since 0.4 the parameters appear in Ableton in
+the order of the interface, from top to bottom and from left to right:
+Snapshots, Snap blend, Transition, Quality, Top harmonics, Harmonics,
+Spectral chord, Chord amount, Stretch, Stretch amount, Dry, Effect, Start,
+Start quantize and Reference. Each parameter's identifier is its position
+in the list: 0, 1, 2 and so on, with Bypass at the end. Ableton saves
+automations and mappings with this number, which is why a new parameter,
+in a future version, will always go at the end of the list and no
+parameter will be removed. Automations and mappings made with versions
+before 0.4 have to be redone once. With Configure you still choose which
+parameters to show.
+
+\section{The drawing}
+
+At the top you see the live spectrum in light blue and the held snapshot
+in orange, on a logarithmic scale between 30 Hz and 16 kHz. With the chord
+on its notes appear as vertical lines in all octaves, with the name
+written on the middle octave. Below there is the grid of the snapshots,
+one box per step as wide as its value, with the current step outlined in
+orange. The \texttt{s} steps are empty, and above there is the length of
+the cycle, for example ``cycle of 8/16''.
+
+\section{The presets}
+
+The presets are chosen from the Preset menu at the top right, divided into
+four groups: Snapshots, Sines, Chords, Metal. There are ten, and the
+first, Initial, restores all the starting values and rows.
+
+A preset sets the four sections: Snapshots, Blend, Transition and the
+times row, Strongest harmonics and how many, Spectral chord, its amount
+and the chord, Stretch and the stretch amount. It does not touch Quality,
+Dry, Effect, Start, Start quantize and Reference, because they depend on
+how you use the plugin in the track. Quality in particular changes the
+latency, and a preset must not make the track realign. Every parameter
+that changes reaches Ableton as if you had turned its knob, so Ableton's
+parameter view shows the new values at once.
+
+The name of the chosen preset is saved with the project. When you reopen
+the project the preset is not applied again: the saved values and rows
+apply, including those you changed by hand after choosing it, and the
+menu shows the name of the last preset chosen. A project saved before 0.5
+shows the English name of the preset. The presets are not visible to
+Ableton as programs, so Ableton cannot change them on its own. A preset
+you like, even modified, can be saved as an Ableton preset with the
+device's save button.
+
+The levels were checked with Dry off and Effect at 0\,dB, the starting
+values, and with a guitar, drums, a pure sine and a synthetic voice at
+$-9$\,dBFS peak: no preset goes above $-4.1$\,dBFS. The held snapshots
+raise the peak of the guitar a little, because they add up the notes that
+were sounding; the presets with few harmonics lower the volume, because
+they throw away almost all the sound.
+
+Snapshots stops the sound on the rhythm, with a hard or soft change.
+Sines is the group closest to Alva Noto, with a few pure sines held or
+captured in eighths. Chords makes the sound sing a C minor seventh chord
+or two open fifths, without the third. Metal widens the harmonics up to
+the bell or squeezes them for a dark sound. In the middle column there are
+the sections switched on, with their values and rows; sections switched
+off are not written.
+
+\subsection{Snapshots}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{4.8cm}>{\raggedright\arraybackslash}p{6.4cm}}
+Preset & Sections on & What it does \\
+\hline
+Initial & snapshots at \texttt{4}, blend 100\%, transition 25\% & the starting values: a snapshot on every beat, with a short transition \\
+Freeze frame per bar & snapshots at \texttt{16}, blend 100\%, transition 10\% & a snapshot on the first beat held for the whole bar: the sound stops and restarts at every bar \\
+Shots in 3 3 2 & snapshots at \texttt{3 3 2}, blend 100\%, transition 0\% & snapshots at 3, 3 and 2 sixteenths with a hard change: the sound moves in jumps on a dotted rhythm \\
+Slow fades & snapshots at \texttt{8}, blend 100\%, transition 100\% & a snapshot every half bar rising slowly while the old one fades: a pad following the sound \\
+\end{longtable}
+
+\subsection{Sines}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{4.8cm}>{\raggedright\arraybackslash}p{6.4cm}}
+Preset & Sections on & What it does \\
+\hline
+Pure sines & strongest harmonics, 3 & only the three strongest components remain: the sound becomes a few pure, glassy sines \\
+Stepped sines & snapshots at \texttt{2}, blend 100\%, transition 0\%\newline strongest harmonics, 4 & four sines captured on every eighth and held with a hard change: a grid of still tones \\
+\end{longtable}
+
+\subsection{Chords}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{4.8cm}>{\raggedright\arraybackslash}p{6.4cm}}
+Preset & Sections on & What it does \\
+\hline
+Choir in C minor & chord \texttt{C Eb G Bb} at 100\% & everything coming in moves to the notes of C minor with the seventh: guitar or noise sing the chord \\
+Open fifths & chord \texttt{D A} at 100\% & every component goes to D or A, in all octaves: an open, powerful sound, without the third \\
+\end{longtable}
+
+\subsection{Metal}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{4.8cm}>{\raggedright\arraybackslash}p{6.4cm}}
+Preset & Sections on & What it does \\
+\hline
+Bell & strongest harmonics, 12\newline stretch $+40$\% & the twelve strongest components stretched by 40\%: the harmonics widen and the sound becomes a bell \\
+Dark & stretch $-30$\% & the harmonics squeeze by 30\%: the sound becomes darker and closed \\
+\end{longtable}
+
+\section{Examples}
+
+\begin{description}
+\item[Frozen chords on the piano] Snapshots with \texttt{8 8}, blend 100\%,
+transition 40\%. Every half bar the piano stops on what it is playing and
+holds it like a pad.
+\item[Alva Noto sines] Strongest harmonics with N between 2 and 4 on a
+clean guitar, possibly with the snapshots at \texttt{2 2 4s}. The guitar
+becomes a sequence of a few held sines.
+\item[A voice singing a chord] Spectral chord with \texttt{D F A C} at
+100\% on a voice or a noise. With the snapshots at \texttt{4} the chord
+stays held on every beat.
+\item[Bells] Stretch at +40\% on a piano, perhaps with strongest
+harmonics at 8 to remove the noise.
+\end{description}
+
+\section{Compared with Ableton's devices}
+
+Ableton's Spectral Time also has a spectrum freeze that can restart at
+regular intervals. Here the difference is the times row, in which each
+step has its own length and can be skipped, and the fact that the
+snapshot then goes through the other three sections. A section keeping
+only the N strongest components does not exist among Ableton's devices.
+Spectral Resonator makes the sound resonate on given notes, while in the
+spectral chord it is the components of the sound itself that move onto
+the notes.
+
+\section{Known limits}
+
+\begin{itemize}
+\item The latency can be heard when playing live through the plugin.
+\item In fast mode the frequencies are less precise. On low notes the
+chord and the stretch are less accurate, and a snapshot taken right on
+the attack may be out of tune by a few tenths of a Hz.
+\item It is assumed that the song position given by Ableton refers to the
+incoming audio. It needs checking in Ableton that the snapshots fall in
+time.
+\item The snapshot times are counted from the start of the song, not from
+the start of the bar: with a time signature change the Start reference is
+better.
+\item With dense chords or noise, chord and stretch move each component on
+its own, and beating and graininess may appear.
+\item Without quantization switching Start on has the precision of the
+audio block.
+\end{itemize}
+
+\section{Versions}
+
+In Ableton the plugin is called just ``Spectrum'', with no number, in the
+manufacturer folder Gianluca Mastrantonio. Name, files
+(\texttt{Spectrum.vst3} and \texttt{Spectrum.component}) and code
+(\texttt{Spgm}) stay fixed: every build replaces the installed one and all
+projects use the latest. This manual describes internal version 0.5, which
+is shown in small type in the interface together with the build date. The
+builds, with version, date and sources, are in
+\texttt{vst/compilati/Spectrum/} (those up to 0.4 in
+\texttt{vst/compilati/Spettro/}): to go back to one of them, copy its
+\texttt{.vst3} and \texttt{.component} into the Mac's plugin folders.
+
+Compared with 0.4, version 0.5 is in English. The plugin, which used to be
+called ``Spettro'', is now called ``Spectrum'', and the whole interface is
+in English: labels, menus, parameter names in Ableton, presets, reminders,
+live translation and drawing. The chord is written with English note
+names; the Italian names are still accepted, so a chord saved in a project
+keeps working. The code \texttt{Spgm} does not change, so Ableton
+recognises it as the same plugin: projects saved with ``Spettro'' open
+with Spectrum and sound the same. Identifiers, order and meaning of the
+parameters do not change, nor does the sound. The name of a preset saved
+in Italian is shown with its English name. Decimals are written with a
+point. Before installing 0.5, remove the old \texttt{Spettro.vst3} and
+\texttt{Spettro.component} with \texttt{vst/togli\_vecchi.sh}.
+
+Compared with 0.3, version 0.4 changes the order of the parameters in
+Ableton, which is now that of the interface (see Order in Ableton), and
+the names, which stay within 14 characters with the abbreviations common
+to the other plugins. Each parameter's identifier is its position in the
+list, so automations and mappings made in Ableton with earlier versions
+have to be redone once, while the values saved in the project load as
+before. In addition, at the end of the chain there is the safety limiter
+common to all the plugins, with instant attack, 100\,ms release and
+threshold at $-1$\,dBFS: the output never goes above 0\,dBFS. Below
+$-1$\,dBFS the limiter does not work and the sound is identical to 0.3
+sample by sample.
+
+Compared with 0.2, version 0.3 adds the Preset menu at the top right, with
+ten presets in four groups, described in the section The presets.
+Parameters, identifiers and sound do not change: a project saved with 0.2
+opens and sounds the same. Version 0.2, compared with 0.1, only changed
+the name in Ableton, now without a number, and the code.
+
+\end{document}

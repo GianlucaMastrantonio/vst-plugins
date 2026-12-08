@@ -1,0 +1,1082 @@
+% Manuale di Terrain (fino al 7/12/2026 "Terreno"), versione interna 0.3. Si compila con:  pdflatex terrain.tex  (due volte, per l'indice).
+% Le mappe delle figure leggono terrain.dat, accanto a questo file.
+\documentclass[11pt,a4paper]{article}
+\usepackage{stile}
+\usepackage{amsmath}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.16}
+\usetikzlibrary{arrows.meta}
+\newunicodechar{½}{\ensuremath{\tfrac{1}{2}}}
+\newunicodechar{°}{\textdegree}
+\manuale{Terrain}{0.3}
+
+% Colori della mappa, uguali a quelli dell'interfaccia: scuro le valli, chiaro le creste.
+\pgfplotsset{
+  colormap={terreno}{rgb255=(16,20,28) rgb255=(44,74,110) rgb255=(234,220,188)},
+  mappa/.style={
+    width=4.6cm, height=4.6cm, axis equal image, scale only axis,
+    xmin=-2.5, xmax=2.5, ymin=-2.5, ymax=2.5,
+    xtick=\empty, ytick=\empty, colormap name=terreno,
+    point meta min=-1, point meta max=1,
+    title style={font=\small\sffamily}, enlargelimits=false},
+  centro/.style={white, densely dashed, thin},
+}
+\newcommand{\mappa}[2]{%
+  \addplot [matrix plot*, mesh/cols=48, point meta=explicit] table [x=u, y=v, meta=#1] {terrain.dat};
+  \addplot [centro, domain=0:360, samples=60] ({0.3*cos(x)}, {0.3*sin(x)});
+  #2}
+
+% Forme d'onda delle figure di Profondità e Cammino (calcolate con il motore del plugin).
+\usepackage{pgfplotstable}
+\pgfplotstableread{
+t a b c
+0.000 0.0000 -0.1105 -0.2209
+0.083 0.0131 -0.0654 -0.1438
+0.167 0.0261 -0.0172 -0.0604
+0.250 0.0391 0.0322 0.0253
+0.333 0.0520 0.0807 0.1094
+0.417 0.0647 0.1269 0.1890
+0.500 0.0773 0.1698 0.2623
+0.583 0.0896 0.2089 0.3283
+0.667 0.1017 0.2439 0.3862
+0.750 0.1135 0.2740 0.4344
+0.833 0.1250 0.2981 0.4712
+0.917 0.1362 0.3154 0.4947
+1.000 0.1469 0.3255 0.5041
+1.083 0.1573 0.3286 0.4999
+1.167 0.1673 0.3254 0.4836
+1.250 0.1768 0.3171 0.4574
+1.333 0.1858 0.3048 0.4239
+1.417 0.1943 0.2899 0.3854
+1.500 0.2023 0.2731 0.3440
+1.583 0.2097 0.2554 0.3011
+1.667 0.2165 0.2371 0.2577
+1.750 0.2228 0.2186 0.2144
+1.833 0.2284 0.1999 0.1715
+1.917 0.2334 0.1813 0.1293
+2.000 0.2378 0.1629 0.0881
+2.083 0.2415 0.1449 0.0483
+2.167 0.2445 0.1275 0.0104
+2.250 0.2469 0.1109 -0.0252
+2.333 0.2486 0.0954 -0.0579
+2.417 0.2497 0.0813 -0.0872
+2.500 0.2500 0.0687 -0.1125
+2.583 0.2497 0.0580 -0.1337
+2.667 0.2486 0.0491 -0.1504
+2.750 0.2469 0.0422 -0.1626
+2.833 0.2445 0.0372 -0.1701
+2.917 0.2415 0.0342 -0.1731
+3.000 0.2378 0.0331 -0.1716
+3.083 0.2334 0.0338 -0.1659
+3.167 0.2284 0.0362 -0.1561
+3.250 0.2228 0.0402 -0.1424
+3.333 0.2165 0.0457 -0.1251
+3.417 0.2097 0.0526 -0.1044
+3.500 0.2023 0.0609 -0.0805
+3.583 0.1943 0.0702 -0.0539
+3.667 0.1858 0.0805 -0.0247
+3.750 0.1768 0.0916 0.0063
+3.833 0.1673 0.1030 0.0388
+3.917 0.1573 0.1146 0.0720
+4.000 0.1469 0.1260 0.1050
+4.083 0.1362 0.1365 0.1368
+4.167 0.1250 0.1457 0.1664
+4.250 0.1135 0.1529 0.1924
+4.333 0.1017 0.1576 0.2136
+4.417 0.0896 0.1591 0.2286
+4.500 0.0773 0.1566 0.2360
+4.583 0.0647 0.1498 0.2348
+4.667 0.0520 0.1380 0.2241
+4.750 0.0391 0.1213 0.2034
+4.833 0.0261 0.0996 0.1730
+4.917 0.0131 0.0734 0.1337
+5.000 -0.0000 0.0436 0.0873
+5.083 -0.0131 0.0115 0.0361
+5.167 -0.0261 -0.0216 -0.0172
+5.250 -0.0391 -0.0545 -0.0699
+5.333 -0.0520 -0.0861 -0.1201
+5.417 -0.0647 -0.1158 -0.1669
+5.500 -0.0773 -0.1433 -0.2093
+5.583 -0.0896 -0.1678 -0.2461
+5.667 -0.1017 -0.1880 -0.2744
+5.750 -0.1135 -0.2019 -0.2904
+5.833 -0.1250 -0.2077 -0.2903
+5.917 -0.1362 -0.2041 -0.2719
+6.000 -0.1469 -0.1911 -0.2352
+6.083 -0.1573 -0.1700 -0.1826
+6.167 -0.1673 -0.1428 -0.1182
+6.250 -0.1768 -0.1121 -0.0473
+6.333 -0.1858 -0.0806 0.0246
+6.417 -0.1943 -0.0509 0.0926
+6.500 -0.2023 -0.0249 0.1524
+6.583 -0.2097 -0.0042 0.2012
+6.667 -0.2165 0.0103 0.2372
+6.750 -0.2228 0.0185 0.2597
+6.833 -0.2284 0.0203 0.2691
+6.917 -0.2334 0.0165 0.2663
+7.000 -0.2378 0.0076 0.2531
+7.083 -0.2415 -0.0052 0.2311
+7.167 -0.2445 -0.0210 0.2026
+7.250 -0.2469 -0.0388 0.1694
+7.333 -0.2486 -0.0575 0.1335
+7.417 -0.2497 -0.0765 0.0967
+7.500 -0.2500 -0.0948 0.0604
+7.583 -0.2497 -0.1119 0.0258
+7.667 -0.2486 -0.1274 -0.0062
+7.750 -0.2469 -0.1411 -0.0352
+7.833 -0.2445 -0.1527 -0.0609
+7.917 -0.2415 -0.1624 -0.0834
+8.000 -0.2378 -0.1704 -0.1030
+8.083 -0.2334 -0.1768 -0.1202
+8.167 -0.2284 -0.1820 -0.1357
+8.250 -0.2228 -0.1865 -0.1502
+8.333 -0.2165 -0.1904 -0.1644
+8.417 -0.2097 -0.1944 -0.1791
+8.500 -0.2023 -0.1986 -0.1949
+8.583 -0.1943 -0.2033 -0.2123
+8.667 -0.1858 -0.2087 -0.2316
+8.750 -0.1768 -0.2149 -0.2530
+8.833 -0.1673 -0.2219 -0.2765
+8.917 -0.1573 -0.2294 -0.3015
+9.000 -0.1469 -0.2372 -0.3275
+9.083 -0.1362 -0.2449 -0.3536
+9.167 -0.1250 -0.2518 -0.3786
+9.250 -0.1135 -0.2573 -0.4011
+9.333 -0.1017 -0.2606 -0.4194
+9.417 -0.0896 -0.2607 -0.4319
+9.500 -0.0773 -0.2569 -0.4365
+9.583 -0.0647 -0.2481 -0.4315
+9.667 -0.0520 -0.2335 -0.4151
+9.750 -0.0391 -0.2126 -0.3861
+9.833 -0.0261 -0.1850 -0.3438
+9.917 -0.0131 -0.1507 -0.2884
+10.000 0.0000 -0.1105 -0.2209
+10.083 0.0131 -0.0654 -0.1438
+10.167 0.0261 -0.0172 -0.0604
+10.250 0.0391 0.0322 0.0253
+10.333 0.0520 0.0807 0.1094
+10.417 0.0647 0.1269 0.1890
+10.500 0.0773 0.1698 0.2623
+10.583 0.0896 0.2089 0.3283
+10.667 0.1017 0.2439 0.3862
+10.750 0.1135 0.2740 0.4344
+10.833 0.1250 0.2981 0.4712
+10.917 0.1362 0.3154 0.4947
+11.000 0.1469 0.3255 0.5041
+11.083 0.1573 0.3286 0.4999
+11.167 0.1673 0.3254 0.4836
+11.250 0.1768 0.3171 0.4574
+11.333 0.1858 0.3048 0.4239
+11.417 0.1943 0.2899 0.3854
+11.500 0.2023 0.2731 0.3440
+11.583 0.2097 0.2554 0.3011
+11.667 0.2165 0.2371 0.2577
+11.750 0.2228 0.2186 0.2144
+11.833 0.2284 0.1999 0.1715
+11.917 0.2334 0.1813 0.1293
+12.000 0.2378 0.1629 0.0881
+12.083 0.2415 0.1449 0.0483
+12.167 0.2445 0.1275 0.0104
+12.250 0.2469 0.1109 -0.0252
+12.333 0.2486 0.0954 -0.0579
+12.417 0.2497 0.0813 -0.0872
+12.500 0.2500 0.0687 -0.1125
+12.583 0.2497 0.0580 -0.1337
+12.667 0.2486 0.0491 -0.1504
+12.750 0.2469 0.0422 -0.1626
+12.833 0.2445 0.0372 -0.1701
+12.917 0.2415 0.0342 -0.1731
+13.000 0.2378 0.0331 -0.1716
+13.083 0.2334 0.0338 -0.1659
+13.167 0.2284 0.0362 -0.1561
+13.250 0.2228 0.0402 -0.1424
+13.333 0.2165 0.0457 -0.1251
+13.417 0.2097 0.0526 -0.1044
+13.500 0.2023 0.0609 -0.0805
+13.583 0.1943 0.0702 -0.0539
+13.667 0.1858 0.0805 -0.0247
+13.750 0.1768 0.0916 0.0063
+13.833 0.1673 0.1030 0.0388
+13.917 0.1573 0.1146 0.0720
+14.000 0.1469 0.1260 0.1050
+14.083 0.1362 0.1365 0.1368
+14.167 0.1250 0.1457 0.1664
+14.250 0.1135 0.1529 0.1924
+14.333 0.1017 0.1576 0.2136
+14.417 0.0896 0.1591 0.2286
+14.500 0.0773 0.1566 0.2360
+14.583 0.0647 0.1498 0.2348
+14.667 0.0520 0.1380 0.2241
+14.750 0.0391 0.1213 0.2034
+14.833 0.0261 0.0996 0.1730
+14.917 0.0131 0.0734 0.1337
+15.000 -0.0000 0.0436 0.0873
+15.083 -0.0131 0.0115 0.0361
+15.167 -0.0261 -0.0216 -0.0172
+15.250 -0.0391 -0.0545 -0.0699
+15.333 -0.0520 -0.0861 -0.1201
+15.417 -0.0647 -0.1158 -0.1669
+15.500 -0.0773 -0.1433 -0.2093
+15.583 -0.0896 -0.1678 -0.2461
+15.667 -0.1017 -0.1880 -0.2744
+15.750 -0.1135 -0.2019 -0.2904
+15.833 -0.1250 -0.2077 -0.2903
+15.917 -0.1362 -0.2041 -0.2719
+16.000 -0.1469 -0.1911 -0.2352
+16.083 -0.1573 -0.1700 -0.1826
+16.167 -0.1673 -0.1428 -0.1182
+16.250 -0.1768 -0.1121 -0.0473
+16.333 -0.1858 -0.0806 0.0246
+16.417 -0.1943 -0.0509 0.0926
+16.500 -0.2023 -0.0249 0.1524
+16.583 -0.2097 -0.0042 0.2012
+16.667 -0.2165 0.0103 0.2372
+16.750 -0.2228 0.0185 0.2597
+16.833 -0.2284 0.0203 0.2691
+16.917 -0.2334 0.0165 0.2663
+17.000 -0.2378 0.0076 0.2531
+17.083 -0.2415 -0.0052 0.2311
+17.167 -0.2445 -0.0210 0.2026
+17.250 -0.2469 -0.0388 0.1694
+17.333 -0.2486 -0.0575 0.1335
+17.417 -0.2497 -0.0765 0.0967
+17.500 -0.2500 -0.0948 0.0604
+17.583 -0.2497 -0.1119 0.0258
+17.667 -0.2486 -0.1274 -0.0062
+17.750 -0.2469 -0.1411 -0.0352
+17.833 -0.2445 -0.1527 -0.0609
+17.917 -0.2415 -0.1624 -0.0834
+18.000 -0.2378 -0.1704 -0.1030
+18.083 -0.2334 -0.1768 -0.1202
+18.167 -0.2284 -0.1820 -0.1357
+18.250 -0.2228 -0.1865 -0.1502
+18.333 -0.2165 -0.1904 -0.1644
+18.417 -0.2097 -0.1944 -0.1791
+18.500 -0.2023 -0.1986 -0.1949
+18.583 -0.1943 -0.2033 -0.2123
+18.667 -0.1858 -0.2087 -0.2316
+18.750 -0.1768 -0.2149 -0.2530
+18.833 -0.1673 -0.2219 -0.2765
+18.917 -0.1573 -0.2294 -0.3015
+19.000 -0.1469 -0.2372 -0.3275
+19.083 -0.1362 -0.2449 -0.3536
+19.167 -0.1250 -0.2518 -0.3786
+19.250 -0.1135 -0.2573 -0.4011
+19.333 -0.1017 -0.2606 -0.4194
+19.417 -0.0896 -0.2607 -0.4319
+19.500 -0.0773 -0.2569 -0.4365
+19.583 -0.0647 -0.2481 -0.4315
+19.667 -0.0520 -0.2335 -0.4151
+19.750 -0.0391 -0.2126 -0.3861
+19.833 -0.0261 -0.1850 -0.3438
+19.917 -0.0131 -0.1507 -0.2884
+20.000 0.0000 -0.1105 -0.2209
+}\tabprofondita
+\pgfplotstableread{
+t a b c
+0.000 0.0020 -0.1690 -0.0178
+0.083 0.0321 -0.1100 0.0137
+0.167 0.0600 -0.0462 0.0469
+0.250 0.0853 0.0193 0.0782
+0.333 0.1079 0.0837 0.1035
+0.417 0.1284 0.1446 0.1174
+0.500 0.1476 0.2006 0.1153
+0.583 0.1665 0.2511 0.0941
+0.667 0.1859 0.2954 0.0551
+0.750 0.2063 0.3323 0.0057
+0.833 0.2274 0.3604 -0.0405
+0.917 0.2487 0.3783 -0.0676
+1.000 0.2695 0.3856 -0.0628
+1.083 0.2887 0.3823 -0.0221
+1.167 0.3055 0.3698 0.0482
+1.250 0.3191 0.3498 0.1341
+1.333 0.3291 0.3242 0.2191
+1.417 0.3352 0.2948 0.2895
+1.500 0.3373 0.2631 0.3369
+1.583 0.3356 0.2303 0.3589
+1.667 0.3303 0.1971 0.3578
+1.750 0.3218 0.1639 0.3391
+1.833 0.3107 0.1311 0.3099
+1.917 0.2973 0.0989 0.2774
+2.000 0.2821 0.0674 0.2479
+2.083 0.2657 0.0369 0.2265
+2.167 0.2485 0.0079 0.2160
+2.250 0.2310 -0.0193 0.2173
+2.333 0.2135 -0.0443 0.2295
+2.417 0.1964 -0.0666 0.2498
+2.500 0.1800 -0.0861 0.2749
+2.583 0.1645 -0.1022 0.3007
+2.667 0.1502 -0.1150 0.3237
+2.750 0.1373 -0.1243 0.3406
+2.833 0.1258 -0.1300 0.3492
+2.917 0.1158 -0.1323 0.3483
+3.000 0.1074 -0.1312 0.3375
+3.083 0.1005 -0.1268 0.3173
+3.167 0.0951 -0.1193 0.2890
+3.250 0.0911 -0.1089 0.2543
+3.333 0.0884 -0.0956 0.2154
+3.417 0.0867 -0.0798 0.1747
+3.500 0.0860 -0.0616 0.1347
+3.583 0.0861 -0.0412 0.0982
+3.667 0.0865 -0.0189 0.0674
+3.750 0.0873 0.0049 0.0443
+3.833 0.0879 0.0297 0.0304
+3.917 0.0882 0.0550 0.0263
+4.000 0.0880 0.0802 0.0318
+4.083 0.0869 0.1046 0.0458
+4.167 0.0848 0.1272 0.0667
+4.250 0.0815 0.1471 0.0919
+4.333 0.0769 0.1633 0.1189
+4.417 0.0708 0.1747 0.1450
+4.500 0.0635 0.1804 0.1678
+4.583 0.0549 0.1795 0.1851
+4.667 0.0453 0.1713 0.1952
+4.750 0.0351 0.1555 0.1964
+4.833 0.0245 0.1322 0.1876
+4.917 0.0141 0.1022 0.1676
+5.000 0.0041 0.0667 0.1360
+5.083 -0.0052 0.0276 0.0929
+5.167 -0.0138 -0.0131 0.0400
+5.250 -0.0220 -0.0534 -0.0198
+5.333 -0.0302 -0.0918 -0.0814
+5.417 -0.0392 -0.1275 -0.1383
+5.500 -0.0496 -0.1600 -0.1834
+5.583 -0.0618 -0.1880 -0.2103
+5.667 -0.0758 -0.2097 -0.2160
+5.750 -0.0914 -0.2219 -0.2027
+5.833 -0.1076 -0.2219 -0.1784
+5.917 -0.1236 -0.2078 -0.1547
+6.000 -0.1384 -0.1798 -0.1418
+6.083 -0.1512 -0.1395 -0.1445
+6.167 -0.1614 -0.0903 -0.1605
+6.250 -0.1687 -0.0362 -0.1824
+6.333 -0.1732 0.0188 -0.2027
+6.417 -0.1750 0.0707 -0.2169
+6.500 -0.1746 0.1164 -0.2253
+6.583 -0.1723 0.1537 -0.2314
+6.667 -0.1687 0.1812 -0.2401
+6.750 -0.1644 0.1984 -0.2557
+6.833 -0.1597 0.2056 -0.2801
+6.917 -0.1553 0.2035 -0.3125
+7.000 -0.1515 0.1934 -0.3502
+7.083 -0.1486 0.1766 -0.3888
+7.167 -0.1469 0.1548 -0.4238
+7.250 -0.1464 0.1294 -0.4510
+7.333 -0.1474 0.1020 -0.4673
+7.417 -0.1498 0.0739 -0.4711
+7.500 -0.1536 0.0462 -0.4624
+7.583 -0.1588 0.0197 -0.4422
+7.667 -0.1651 -0.0048 -0.4126
+7.750 -0.1726 -0.0269 -0.3760
+7.833 -0.1809 -0.0465 -0.3349
+7.917 -0.1899 -0.0637 -0.2915
+8.000 -0.1995 -0.0787 -0.2475
+8.083 -0.2093 -0.0919 -0.2041
+8.167 -0.2192 -0.1037 -0.1622
+8.250 -0.2289 -0.1147 -0.1226
+8.333 -0.2382 -0.1256 -0.0856
+8.417 -0.2469 -0.1368 -0.0520
+8.500 -0.2546 -0.1488 -0.0225
+8.583 -0.2612 -0.1621 0.0019
+8.667 -0.2663 -0.1769 0.0203
+8.750 -0.2696 -0.1933 0.0318
+8.833 -0.2709 -0.2112 0.0359
+8.917 -0.2699 -0.2303 0.0324
+9.000 -0.2662 -0.2501 0.0220
+9.083 -0.2597 -0.2701 0.0059
+9.167 -0.2501 -0.2891 -0.0139
+9.250 -0.2372 -0.3063 -0.0353
+9.333 -0.2210 -0.3204 -0.0559
+9.417 -0.2014 -0.3298 -0.0733
+9.500 -0.1785 -0.3334 -0.0857
+9.583 -0.1526 -0.3295 -0.0918
+9.667 -0.1241 -0.3170 -0.0909
+9.750 -0.0936 -0.2949 -0.0825
+9.833 -0.0618 -0.2626 -0.0671
+9.917 -0.0296 -0.2202 -0.0451
+10.000 0.0020 -0.1687 -0.0177
+10.083 0.0321 -0.1098 0.0136
+10.167 0.0600 -0.0462 0.0465
+10.250 0.0852 0.0193 0.0777
+10.333 0.1078 0.0836 0.1027
+10.417 0.1283 0.1443 0.1166
+10.500 0.1475 0.2003 0.1145
+10.583 0.1664 0.2507 0.0934
+10.667 0.1858 0.2949 0.0547
+10.750 0.2060 0.3317 0.0057
+10.833 0.2271 0.3598 -0.0402
+10.917 0.2485 0.3777 -0.0671
+11.000 0.2692 0.3849 -0.0623
+11.083 0.2884 0.3817 -0.0220
+11.167 0.3052 0.3692 0.0478
+11.250 0.3188 0.3492 0.1331
+11.333 0.3288 0.3236 0.2175
+11.417 0.3349 0.2943 0.2874
+11.500 0.3370 0.2627 0.3345
+11.583 0.3352 0.2299 0.3563
+11.667 0.3300 0.1968 0.3552
+11.750 0.3215 0.1637 0.3366
+11.833 0.3104 0.1309 0.3076
+11.917 0.2970 0.0987 0.2753
+12.000 0.2818 0.0673 0.2461
+12.083 0.2654 0.0369 0.2248
+12.167 0.2483 0.0079 0.2144
+12.250 0.2307 -0.0192 0.2157
+12.333 0.2133 -0.0442 0.2278
+12.417 0.1962 -0.0665 0.2480
+12.500 0.1798 -0.0859 0.2729
+12.583 0.1644 -0.1021 0.2986
+12.667 0.1501 -0.1148 0.3213
+12.750 0.1372 -0.1241 0.3381
+12.833 0.1257 -0.1298 0.3467
+12.917 0.1157 -0.1321 0.3458
+13.000 0.1073 -0.1310 0.3350
+13.083 0.1004 -0.1266 0.3150
+13.167 0.0950 -0.1191 0.2869
+13.250 0.0910 -0.1087 0.2524
+13.333 0.0883 -0.0955 0.2138
+13.417 0.0867 -0.0797 0.1734
+13.500 0.0860 -0.0615 0.1338
+13.583 0.0860 -0.0411 0.0975
+13.667 0.0865 -0.0189 0.0669
+13.750 0.0872 0.0048 0.0440
+13.833 0.0878 0.0296 0.0301
+13.917 0.0882 0.0549 0.0261
+14.000 0.0879 0.0801 0.0315
+14.083 0.0869 0.1044 0.0455
+14.167 0.0848 0.1270 0.0662
+14.250 0.0814 0.1468 0.0912
+14.333 0.0768 0.1630 0.1180
+14.417 0.0708 0.1744 0.1440
+14.500 0.0634 0.1801 0.1666
+14.583 0.0548 0.1792 0.1838
+14.667 0.0453 0.1710 0.1938
+14.750 0.0350 0.1552 0.1950
+14.833 0.0245 0.1320 0.1862
+14.917 0.0141 0.1020 0.1664
+15.000 0.0041 0.0666 0.1350
+15.083 -0.0052 0.0275 0.0923
+15.167 -0.0138 -0.0131 0.0397
+15.250 -0.0220 -0.0533 -0.0197
+15.333 -0.0302 -0.0917 -0.0809
+15.417 -0.0392 -0.1273 -0.1374
+15.500 -0.0495 -0.1597 -0.1821
+15.583 -0.0617 -0.1878 -0.2088
+15.667 -0.0758 -0.2093 -0.2145
+15.750 -0.0913 -0.2216 -0.2013
+15.833 -0.1075 -0.2215 -0.1772
+15.917 -0.1235 -0.2075 -0.1536
+16.000 -0.1383 -0.1795 -0.1408
+16.083 -0.1510 -0.1393 -0.1435
+16.167 -0.1612 -0.0902 -0.1593
+16.250 -0.1686 -0.0361 -0.1811
+16.333 -0.1730 0.0188 -0.2012
+16.417 -0.1749 0.0706 -0.2154
+16.500 -0.1744 0.1163 -0.2237
+16.583 -0.1721 0.1535 -0.2297
+16.667 -0.1685 0.1809 -0.2384
+16.750 -0.1642 0.1981 -0.2539
+16.833 -0.1596 0.2053 -0.2781
+16.917 -0.1552 0.2032 -0.3103
+17.000 -0.1514 0.1930 -0.3477
+17.083 -0.1485 0.1763 -0.3861
+17.167 -0.1467 0.1545 -0.4208
+17.250 -0.1463 0.1292 -0.4478
+17.333 -0.1473 0.1019 -0.4640
+17.417 -0.1497 0.0738 -0.4677
+17.500 -0.1535 0.0461 -0.4591
+17.583 -0.1586 0.0197 -0.4390
+17.667 -0.1650 -0.0047 -0.4097
+17.750 -0.1724 -0.0269 -0.3734
+17.833 -0.1807 -0.0465 -0.3326
+17.917 -0.1897 -0.0636 -0.2894
+18.000 -0.1993 -0.0786 -0.2457
+18.083 -0.2091 -0.0917 -0.2026
+18.167 -0.2190 -0.1035 -0.1611
+18.250 -0.2287 -0.1145 -0.1217
+18.333 -0.2380 -0.1254 -0.0850
+18.417 -0.2467 -0.1366 -0.0517
+18.500 -0.2544 -0.1486 -0.0224
+18.583 -0.2610 -0.1619 0.0019
+18.667 -0.2660 -0.1766 0.0202
+18.750 -0.2694 -0.1930 0.0316
+18.833 -0.2707 -0.2108 0.0356
+18.917 -0.2696 -0.2299 0.0322
+19.000 -0.2660 -0.2497 0.0218
+19.083 -0.2595 -0.2696 0.0059
+19.167 -0.2499 -0.2887 -0.0138
+19.250 -0.2370 -0.3059 -0.0351
+19.333 -0.2208 -0.3199 -0.0555
+19.417 -0.2012 -0.3293 -0.0728
+19.500 -0.1783 -0.3329 -0.0851
+19.583 -0.1524 -0.3290 -0.0912
+19.667 -0.1240 -0.3165 -0.0902
+19.750 -0.0935 -0.2944 -0.0820
+19.833 -0.0618 -0.2622 -0.0666
+19.917 -0.0296 -0.2199 -0.0448
+20.000 0.0020 -0.1685 -0.0176
+}\tabcammino
+
+\begin{document}
+\maketitle
+\tableofcontents
+\bigskip
+
+Terrain is an effect that makes the sound walk over a surface. The signal
+does not pass through a filter: two numbers derived from the signal
+indicate a point on a terrain, and what comes out is the clean sound plus
+the height of the terrain at that point. The point moves at the speed of
+the sound, so the hills and valleys it meets become timbre. Since the path
+depends on how hard you play and which note you play, the timbre changes
+with your touch in a way that is unpredictable but repeatable: the same
+note played the same way always gives the same sound.
+
+The terrains are six mathematical surfaces, each with a shape control.
+They can be rotated and shifted under the point, and a two-row pattern can
+change terrain in time with the song, suddenly or gliding from one terrain
+to another. The sound goes from light colour to broken fuzz, from
+FM-like metallic timbres to a bitcrusher that follows the dynamics.
+
+In Ableton the plugin is called just ``Terrain'', with no number, in the
+manufacturer folder Gianluca Mastrantonio. Name, files
+(\texttt{Terrain.vst3} and \texttt{Terrain.component}) and code
+(\texttt{Trgm}) stay fixed: every build replaces the installed one and all
+projects use the latest. This manual describes internal version 0.3, which
+is shown in small type in the interface together with the build date. The
+builds, with version, date and sources, go in
+\texttt{vst/compilati/Terrain/} (those up to 0.2 in
+\texttt{vst/compilati/Terreno/}).
+
+\section{How it works}
+
+For each sample Terrain computes a point $(u, v)$. The first coordinate
+comes from the signal, the second from the same signal delayed by a few
+milliseconds (or from its envelope, or from the right channel: more on
+this later). The two coordinates go through Path, which multiplies them,
+so Path decides how far from the centre the point gets. The output is
+\[
+  \text{output} = g\,x + \text{Depth} \times 0.5 \times \text{shape}(u, v)
+\]
+where $x$ is the signal, $g$ the gain of Path and the shape is the height
+of the terrain under the point, measured relative to the height under the
+centre. The shape has two properties that make the plugin playable.
+
+\begin{itemize}
+\item At the centre it is zero, so when you do not play the output is
+  exactly zero, without noise and without a DC component.
+\item Near the centre it is flat, because the shape is multiplied by a
+  window $r^2/(r^2 + 0.3^2)$, where $r$ is the distance of the point from
+  the centre. Soft notes stay in this zone and pass almost clean, while
+  loud ones leave the circle and the terrain bites. In the maps the white
+  dashed circle marks this zone.
+\end{itemize}
+
+With Depth at zero the plugin is transparent: the clean sound comes out,
+delayed only by the few samples of the latency. With Depth at 100\% the
+terrain adds at most half of full scale.
+
+The shape is computed oversampled, at two, four or eight times the
+project's rate, then goes back to the project's rate with minimum-phase
+filters. A filter finally removes the DC component from the shape. The
+clean part $g\,x$ does not go through these filters and is delayed by the
+same samples, so the two parts stay aligned.
+
+\section{The terrains}
+
+The six surfaces are fixed: a terrain is always the same as itself, at
+every start and in every project. Each has a single shape control, which
+stays its own even when the pattern moves from one terrain to another.
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[mappa, title={1 Waves}, name=a]\mappa{t1}{}\end{axis}
+\begin{axis}[mappa, title={2 Steps}, at={(a.east)}, anchor=west, xshift=0.5cm, name=b]\mappa{t2}{}\end{axis}
+\begin{axis}[mappa, title={3 Ridges}, at={(b.east)}, anchor=west, xshift=0.5cm, name=c]\mappa{t3}{}\end{axis}
+\begin{axis}[mappa, title={4 Spiral}, at={(a.south)}, anchor=north, yshift=-0.9cm, name=d]\mappa{t4}{}\end{axis}
+\begin{axis}[mappa, title={5 Noise}, at={(d.east)}, anchor=west, xshift=0.5cm, name=e]\mappa{t5}{}\end{axis}
+\begin{axis}[mappa, title={6 Slope}, at={(e.east)}, anchor=west, xshift=0.5cm]\mappa{t6}{}\end{axis}
+\end{tikzpicture}
+
+\small The six terrains with the starting shape controls, between $-2.5$
+and $2.5$ in both coordinates. Dark are the valleys, light the ridges; the
+dashed circle is the almost clean zone.
+\end{center}
+
+\begin{description}
+\item[1 Waves.] A sum of waves in both directions. The control is the
+  density of the waves. It gives FM-like timbres, bells and soft metal;
+  with high density and a short delay every note takes on a different
+  colour.
+\item[2 Steps.] Terraces at levels, with the edge slightly rounded. The
+  control is the number of steps, from 2 to 24. It is a ``staircase''
+  bitcrusher that however follows the touch: few steps give a broken
+  sound, many a fine grain.
+\item[3 Ridges.] Sharp folds crossing each other. The control is the
+  sharpness: low gives rounded ridges, high pointed folds. It is the
+  terrain of broken fuzz, with harsh overtones.
+\item[4 Spiral.] A wave turning around the centre. The control is the
+  number of turns per unit of distance. The timbre changes a lot with
+  volume, because the further the point goes the more turns it meets.
+\item[5 Noise.] An irregular but smooth surface, made with a fixed noise,
+  not random over time. The control is the scale of the details: low gives
+  broad hills, high dense details. The timbre is dirty but always the same
+  as itself.
+\item[6 Slope.] An almost flat plane with a single hill. The control is
+  the height of the hill. It gives a light colour and is the starting
+  point closest to the clean sound.
+\end{description}
+
+\section{Depth and Path}
+
+Depth decides how much terrain is added to the clean sound, from zero
+(transparent) to 100\%. Path is the gain of the coordinates, from $-24$ to
+$+24$\,dB: it decides how far the point gets, that is how much of the
+terrain it explores. With low Path the point stays near the centre and the
+sound is almost clean even with Depth at maximum; with high Path it
+explores the whole terrain.
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=7.4cm, height=4.6cm, title={Depth (Waves, compensation off)},
+  title style={font=\small\sffamily}, xlabel={ms}, ylabel={output},
+  label style={font=\small}, tick label style={font=\scriptsize},
+  xmin=0, xmax=20, ymin=-0.8, ymax=0.8, legend style={font=\scriptsize, at={(0.5,-0.32)}, anchor=north, legend columns=3}]
+\addplot [grigio, thick] table [x=t, y=a] {\tabprofondita};
+\addplot [accento!70!black, thick] table [x=t, y=b] {\tabprofondita};
+\addplot [blue!60!black, thick] table [x=t, y=c] {\tabprofondita};
+\legend{0\%, 50\%, 100\%}
+\end{axis}
+\end{tikzpicture}\hspace{0.4cm}%
+\begin{tikzpicture}
+\begin{axis}[width=7.4cm, height=4.6cm, title={Path (Waves, compensation on)},
+  title style={font=\small\sffamily}, xlabel={ms},
+  label style={font=\small}, tick label style={font=\scriptsize},
+  xmin=0, xmax=20, ymin=-0.8, ymax=0.8, legend style={font=\scriptsize, at={(0.5,-0.32)}, anchor=north, legend columns=3}]
+\addplot [grigio, thick] table [x=t, y=a] {\tabcammino};
+\addplot [accento!70!black, thick] table [x=t, y=b] {\tabcammino};
+\addplot [blue!60!black, thick] table [x=t, y=c] {\tabcammino};
+\legend{$-6$\,dB, 0\,dB, $+6$\,dB}
+\end{axis}
+\end{tikzpicture}
+
+\small Two periods of a sine at 100\,Hz and $-12$\,dBFS passed through
+Waves. On the left Depth grows: at 0\% the clean sine comes out. On the
+right Path grows with compensation on: the volume stays that of the input
+and only the shape of the wave changes.
+\end{center}
+
+The figure below shows the path of the point for a sine at 220\,Hz with
+the starting delay of 1\,ms. The point turns on an ellipse, which doubles
+in size for every 6\,dB of Path.
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[mappa, width=5.6cm, height=5.6cm, title={Path: $-6$, 0 and $+6$\,dB}]
+\mappa{t1}{
+\foreach \g/\c in {0.5/white, 1/accento, 2/orange} {
+  \edef\temp{\noexpand\addplot [\c, thick, domain=0:360, samples=90] ({\g*sin(x)}, {\g*sin(x-79.2)});}
+  \temp
+}}
+\end{axis}
+\end{tikzpicture}
+\end{center}
+
+\section{Rotation and shift}
+
+Rotation (from $-180$° to $180$°) turns the terrain around the centre.
+Shift x and Shift y (from $-1$ to $1$) move the terrain under the point: 1
+means two units of the map. The centre of the sound always stays at the
+centre of the map, so silence stays silence and the almost clean zone does
+not move: what changes is what the point meets as soon as it leaves it.
+Automated, they are the most direct way to make the timbre move
+continuously.
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[mappa, title={Waves}, name=a]\mappa{t1}{}\end{axis}
+\begin{axis}[mappa, title={Rotation 45°}, at={(a.east)}, anchor=west, xshift=0.5cm, name=b]\mappa{rot}{}\end{axis}
+\begin{axis}[mappa, title={Shift x 0.5}, at={(b.east)}, anchor=west, xshift=0.5cm]\mappa{shift}{}\end{axis}
+\end{tikzpicture}
+\end{center}
+
+\section{The second coordinate}
+
+The Y axis menu chooses where the coordinate $v$ comes from.
+
+\begin{description}
+\item[Delay] (starting value). $v$ is the signal delayed by the time
+  written in Delay, from 0.05 to 20\,ms. With a periodic signal the point
+  turns on a closed curve, and the shape of the curve depends on the ratio
+  between the delay and the period of the note. That is why different
+  notes explore different zones of the terrain: with 1\,ms a note at
+  1000\,Hz goes back and forth on the diagonal, one at 250\,Hz turns on a
+  circle. Short delays (below 0.5\,ms) change mostly the highs, long
+  delays make the path more intricate. The delay changes without clicks.
+\item[Envelope.] $v$ is the average volume of the signal (5\,ms attack,
+  150\,ms release). While $u$ vibrates fast, $v$ rises slowly when the
+  note grows and falls when it dies, so the timbre flows within the note.
+  In this mode Delay does not count.
+\end{description}
+
+\section{Stereo}
+
+The Stereo menu has two modes.
+
+\begin{description}
+\item[Separate channels] (starting value). Each channel walks over the
+  terrain on its own, with $u$ from the channel and $v$ from the same
+  channel delayed (or from its envelope). Widen (from 0° to 90°) rotates
+  the terrain of the left channel by half the angle one way and that of
+  the right the other way, so even a mono guitar opens up in stereo while
+  keeping the same timbre.
+\item[Coordinates.] $u$ is the left channel and $v$ the right, without
+  delay. The path depends on the stereo image: a sound in the centre
+  ($L = R$) walks on the diagonal, a wide one explores the whole terrain,
+  and a delay or a chorus placed before draw different figures. The shape
+  is the same in both channels, which each keep their own clean sound;
+  with Widen above zero the two channels see the terrain rotated in
+  opposite directions. With a mono track it goes back to separate
+  channels.
+\end{description}
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[mappa, title={Separate channels}, name=a]
+\mappa{t1}{\addplot [accento, thick, domain=0:360, samples=90] ({sin(x)}, {sin(x-79.2)});}
+\end{axis}
+\begin{axis}[mappa, title={Coordinates}, at={(a.east)}, anchor=west, xshift=0.8cm]
+\mappa{t1}{\addplot [accento, thick, domain=0:720, samples=240] ({1.2*sin(x)}, {1.2*sin(1.5*x)});}
+\end{axis}
+\end{tikzpicture}
+
+\small On the left the path of one channel with its delay; on the right
+that of two different channels, a note on the left and the fifth above on
+the right.
+\end{center}
+
+\section{Quality and latency}
+
+A terrain is a distortion, so it creates very high harmonics. Without
+oversampling those above half the project's rate would fold back into
+out-of-tune frequencies (aliasing). The Quality menu chooses the
+oversampling: 2×, 4× (starting value) or 8×.
+
+The filters are minimum-phase, polyphase half-band, with 100\,dB of
+attenuation: the latency is a few samples and Terrain can be played live.
+At 48\,kHz it is 3 samples at 2×, 5 at 4× and 5 at 8×, that is about
+0.1\,ms. The latency is declared to Ableton, which aligns the track;
+changing Quality during playback also changes the latency and a small jump
+may be heard.
+
+How much aliasing remains depends on the terrain and the signal. With a
+sine at 1\,kHz and $-12$\,dBFS at 4× the out-of-tune part below 18\,kHz
+stays below $-65$\,dB for all terrains. With a high, loud sine (4.5\,kHz
+at $-6$\,dBFS) Spiral and Noise leave more of it, and there 8× really
+helps. Processor use is low: at 48\,kHz in stereo about 2--5\% of a core
+at 4× and 5--8\% at 8×, measured on Linux.
+
+\section{Output}
+
+\begin{description}
+\item[Mix] (from 0 to 100\%, starting at 100\%) mixes the clean sound with
+  that of Terrain.
+\item[Level compensation] (on at the start) brings the output back to the
+  volume of the input, slowly (about 300\,ms), so raising Path or Depth
+  changes the timbre and not the volume. In silences the gain stays still,
+  so as not to raise the tails and not to pump. Off, more Path also means
+  louder.
+\item[Volume] (from $-24$ to $+12$\,dB) is the final level.
+\end{description}
+
+At the end there is the safety limiter common to all the plugins: below
+$-1$\,dBFS it touches nothing, above it lowers the volume at once and
+releases it in 100\,ms, and in any case the output never goes above
+0\,dBFS. A terrain raises the peaks a lot compared with the average
+volume, so with high Depth the limiter works often: if you hear it, lower
+Volume.
+
+\section{The rows}
+
+The pattern is made of two rows of text running on their own. It is
+switched on with the Pattern menu; off, the terrain chosen in the Terrain
+menu always plays. It is written as in the other plugins and a row is
+applied with Enter or by leaving the field. Under each row there is the
+reminder of the symbols valid there and the translation of what the plugin
+has understood, with errors in red explained in words.
+
+\subsection{Times}
+
+The lengths of the steps in sixteenths: \texttt{4} is a quarter,
+\texttt{1/2} a thirty-second, \texttt{2t} a triplet eighth. With
+\texttt{s} the step is a rest: for that step the terrain is silent and the
+clean sound passes. Here \texttt{r} and \textasciitilde{} do not exist,
+and the translation explains where they go.
+
+\subsection{Terrains}
+
+The terrain of each step, with a number from 1 to 6: 1 Waves, 2 Steps, 3
+Ridges, 4 Spiral, 5 Noise, 6 Slope. Numbers are used and not letters
+because the natural initials would conflict with the common notation (the
+S of Spiral and Steps would already mean silence). With \textasciitilde{}
+before or after the number, the step gets there gliding, like the speeds
+of Tape: the terrain starts from the one the previous step ended with and
+reaches the written one at the end of the step, linearly over its whole
+length. The terrains row advances by one at every step that is not a rest.
+
+\begin{verbatim}
+Times     4 4 8
+Terrains  1 3 5~
+\end{verbatim}
+
+A quarter on Waves, a quarter on Ridges, then half a bar gliding from
+Ridges to Noise. On the next cycle it goes back to Waves. The two rows
+have the same number of steps, so they go together; with different
+lengths they drift and meet again after a few cycles.
+
+\begin{center}
+\begin{tikzpicture}[x=0.75cm, y=0.7cm, font=\small\sffamily]
+\fill[blue!30!gray!60] (0,1) rectangle (3.9,1.8); \node at (1.95,1.4) {4};
+\fill[blue!30!gray!60] (4,1) rectangle (7.9,1.8); \node at (5.95,1.4) {4};
+\fill[blue!30!gray!60] (8,1) rectangle (15.9,1.8); \node at (11.95,1.4) {8};
+\node[anchor=east] at (-0.2,1.4) {times};
+\fill[black!75] (0,0) rectangle (3.9,0.8); \node[white] at (1.95,0.4) {1 Waves};
+\fill[blue!40!gray] (4,0) rectangle (7.9,0.8); \node[white] at (5.95,0.4) {3 Ridges};
+\shade[left color=blue!40!gray, right color=yellow!20!gray] (8,0) rectangle (15.9,0.8);
+\node at (11.95,0.4) {$\rightarrow$ 5\textasciitilde{} Noise};
+\node[anchor=east] at (-0.2,0.4) {terrains};
+\end{tikzpicture}
+\end{center}
+
+The starting terrain of a glide follows three rules.
+\begin{itemize}
+\item Usually it is the terrain of the previous step. A step always ends
+  on its own terrain, even when it got there gliding, so a chain like
+  \texttt{1\textasciitilde{} 3\textasciitilde{} 5\textasciitilde{}} goes
+  from one terrain to the next without jumps.
+\item For the first step of the row it is the last of the row, because
+  the pattern loops. When the pattern starts, that is when the pattern or
+  Start is switched on, it is instead the terrain chosen in the Terrain
+  menu, as in Tape where at the start the previous speed counts as 1.
+\item If the previous step was a rest, the glide starts from the clean
+  sound: the terrain comes in slowly over the whole length of the step, as
+  in Tape where after a stopped step it restarts gliding from 0.
+\end{itemize}
+
+The change from one terrain to another without \textasciitilde{} is
+softened with Fade (from 0 to 50\,ms, starting at 3\,ms): in that time the
+old terrain fades into the new one. At 0 the cut is hard. A glide starts
+exactly from the terrain the previous step ended with, so at the start of
+the step there is no jump. The rest too comes in and goes out with the
+Fade. Changing the terrain from the menu, with the pattern off, always
+fades over at least 5\,ms.
+
+\section{Start}
+
+Start, Start quantize and Reference work as in the other plugins. With
+Start off the clean sound passes (delayed only by the latency); when
+switched on the effect comes back in over 5\,ms, or over the Fade if it is
+longer, and the pattern restarts from the first step. Start quantize
+(None, 1/16 or 1 bar, starting at 1/16) waits for the first sixteenth or
+the first bar. With Reference Song the grid of the pattern is that of the
+song, with Reference Start it begins from the moment of switching on (and
+from the start of the transport or a jump of position). While waiting for
+the start the clean sound passes.
+
+\section{The drawing}
+
+On the left there is the map of the terrain in the coordinates of the
+sound: $u$ horizontal, $v$ vertical, from $-2.5$ to $2.5$. The map rotates
+and shifts with the controls, and when the pattern glides from one terrain
+to another you see it transform; at the top it says which terrain is
+playing, or the two being mixed with their percentages. The dashed circle
+is the almost clean zone. Over the map there is the orange trail of the
+point over roughly the last 40\,ms, fading away: while you play you see
+where the sound walks. With Widen the map shows the terrain of the left
+channel. With Coordinates the trail becomes a Lissajous-like figure, which
+also shows the stereo image.
+
+At the bottom there is the pattern: the steps of the times as wide as
+their length, with the current step outlined and the playback line, and
+the coloured terrains, with the glides drawn as ramps.
+
+\section{The controls}
+
+In Ableton the parameters appear in the order of the interface, with the
+identifier equal to the position. The names are at most 14 characters
+long.
+
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{4.2cm}}
+Interface & In Ableton & Values & Starting value \\
+\hline
+Terrain & Terrain & 1--6 & Waves \\
+Depth & Depth & 0--100\% & 70\% \\
+Path & Path & $-24$--$+24$\,dB & 0\,dB \\
+1 Waves: density & Waves density & 0--100\% & 40\% \\
+2 Steps: number & Steps number & 2--24 steps & 9 steps (30\%) \\
+3 Ridges: sharpness & Ridges sharp. & 0--100\% & 50\% \\
+4 Spiral: turns & Spiral turns & 0.3--4 turns & 1.8 turns (40\%) \\
+5 Noise: scale & Noise scale & 0--100\% & 40\% \\
+6 Slope: hill & Hill height & 0--100\% & 60\% \\
+Rotation & Rotation & $-180$°--$180$° & 0° \\
+Shift x, y & Shift x, y & $-1$--$1$ & 0 \\
+Y axis & Y axis & Delay, Envelope & Delay \\
+Delay & Delay & 0.05--20\,ms & 1\,ms \\
+Stereo & Stereo & Separate channels, Coordinates & Separate channels \\
+Widen & Widen & 0°--90° & 0° \\
+Quality & Quality & 2×, 4×, 8× & 4× \\
+Mix & Mix & 0--100\% & 100\% \\
+Level compensation & Level comp. & Off, On & On \\
+Volume & Volume & $-24$--$+12$\,dB & 0\,dB \\
+Pattern & Pattern & Off, On & Off \\
+Fade & Fade & 0--50\,ms & 3\,ms \\
+Start & Start & Off, On & On \\
+Start quantize & Start quantize & None, 1/16, 1 bar & 1/16 \\
+Reference & Reference & Song, Start & Song \\
+\end{longtable}
+
+\section{Examples}
+
+\begin{description}
+\item[Rhythm guitar that gets dirty only on the accents.] Ridges, Depth
+  100\%, Path 0\,dB, compensation on. The light strums stay in the almost
+  clean zone, the accents leave it and take on the fuzz.
+\item[High sines that hold up next to the drums.] A pure sine passed
+  through Waves with high density and a 0.3\,ms delay takes on metallic
+  harmonics without losing its pitch, so it is heard more in the mix while
+  still sounding ``pure''. Start from the Broken bells preset.
+\item[Timbre moving with the song.] Pattern off, Rotation automated slowly
+  from $-180$° to $180$° over eight bars: the timbre turns without jumps.
+\item[Bitcrusher in time.] Pattern on, times \texttt{2 2}, terrains
+  \texttt{2 6}: one eighth of Steps and one almost clean.
+\item[Breathing stereo.] Stereo Coordinates after a chorus or a ping-pong
+  delay: when the sound widens the timbre changes.
+\end{description}
+
+\section{The presets}
+
+The presets are chosen from the Preset menu at the top right, divided into
+four groups: Basic, Guitar, Stereo and Pattern. There are fifteen.
+
+A preset sets the sound of the terrain: Terrain, Depth, Path, the six
+shape controls, Rotation, Shift, Y axis, Delay, Stereo, Widen, Pattern,
+Fade and the two rows. A preset does not touch Quality, Mix, Level
+compensation, Volume, Start, Start quantize and Reference, because they
+depend on how you use the plugin in the track. Every parameter that
+changes reaches Ableton as if you had turned its knob.
+
+The name of the chosen preset is saved with the project, but when you
+reopen the project the preset is not applied again: the saved values and
+rows apply. A project saved before 0.3 shows the English name of the
+preset. The presets are not visible to Ableton as programs, so Ableton
+cannot change them on its own. A preset you like, even modified, can be
+saved as an Ableton preset with the device's save button.
+
+The levels were checked with the starting track controls (compensation
+on) and an input at $-9$\,dBFS peak: a guitar, drums, a pure sine and a
+synthetic voice. The average volume stays that of the input, while the
+peaks grow: in many presets they reach $-1$\,dBFS, where the limiter stops
+them. If in a mix you need lower peaks, lower Volume.
+
+Where nothing else is written, the presets use Waves at density 40\%,
+Depth 70\%, Path 0\,dB, delay 1\,ms, separate channels and pattern off.
+
+\subsection{Basic}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{4.8cm}>{\raggedright\arraybackslash}p{6.4cm}}
+Preset & Settings & What it does \\
+\hline
+Initial & the starting values & Waves at medium density, pattern off \\
+Almost clean & Slope, hill 50\%, Depth 60\% & a light colour heard mostly on the strong hits \\
+Broken bells & Waves density 85\%, Depth 90\%, Path $+3$\,dB, delay 0.3\,ms & dense waves and very short delay: FM-like metallic timbres, different for every note \\
+\end{longtable}
+
+\subsection{Guitar}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{4.8cm}>{\raggedright\arraybackslash}p{6.4cm}}
+Preset & Settings & What it does \\
+\hline
+Ridge fuzz & Ridges sharpness 80\%, Depth 100\%, Path $+6$\,dB, delay 1.5\,ms & a broken fuzz with harsh overtones \\
+Bit ladder & Steps, 6 steps, Depth 100\%, Path $+3$\,dB, delay 0.5\,ms & a stepped bitcrusher that follows the touch \\
+Dense steps & Steps, 16 steps, Depth 80\% & a fine grain heard mostly on held notes \\
+Dynamic spiral & Spiral 50\%, Depth 90\%, Path $+6$\,dB, delay 2\,ms & the harder you play, the more turns the timbre makes \\
+Dirty noise & Noise scale 70\%, Path $+3$\,dB & a dirty timbre that is always the same as itself \\
+Flowing timbre & Noise scale 30\%, Y axis Envelope, Depth 90\%, Path $+6$\,dB & the timbre flows slowly while the note grows and dies away \\
+\end{longtable}
+
+\subsection{Stereo}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{4.8cm}>{\raggedright\arraybackslash}p{6.4cm}}
+Preset & Settings & What it does \\
+\hline
+Wide waves & Waves density 50\%, Widen 40° & the same timbre, a little different on the left and on the right \\
+Stereo as coordinates & Spiral 30\%, Stereo Coordinates, Depth 80\%, Path $+3$\,dB & a sound in the centre walks on the diagonal, a wide one explores the whole terrain \\
+\end{longtable}
+
+\subsection{Pattern}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{4.8cm}>{\raggedright\arraybackslash}p{6.4cm}}
+Preset & Rows & What it does \\
+\hline
+Terrains on the beat & times \texttt{4}\newline terrains \texttt{1 2 3 5} & a different terrain on every beat: Waves, Steps, Ridges and Noise \\
+Slow blends & times \texttt{16}\newline terrains \texttt{1\textasciitilde{} 3\textasciitilde{} 5\textasciitilde{} 4\textasciitilde{}}\newline menu Spiral & one bar per terrain: each one gets there gliding from the previous one, in a continuous loop starting from Spiral \\
+Sixteenth ridges & times \texttt{1 1s}\newline terrains \texttt{3} & ridges switching on every other sixteenth, with Fade 1\,ms \\
+Three three two & times \texttt{3 3 1 1}\newline terrains \texttt{2 3 4 2\textasciitilde{}} & three sixteenths of Steps, three of Ridges, one of Spiral and one gliding back to Steps \\
+\end{longtable}
+The presets of the Pattern group use Depth 90 or 100\% and Path $+3$ or
+$+6$\,dB.
+
+\section{Known limits}
+
+\begin{itemize}
+\item With high, loud signals some terrains (Spiral, Noise, Steps) leave a
+  little aliasing even at 4×: if you hear it, switch to 8×.
+\item The limiter works often with high Depth, because a terrain raises
+  the peaks more than the average volume.
+\item Changing Quality during playback changes the latency and may give a
+  small jump.
+\item A hand-drawn terrain, for example from an image, does not exist
+  yet.
+\item The checks were made on Linux with a test host: the test in Ableton
+  on the Mac is still missing.
+\end{itemize}
+
+\section{Versions}
+
+\textbf{0.3} (7/12/2026). The plugin is in English. It used to be called
+``Terreno'' and is now called ``Terrain'', and the whole interface is in
+English: labels, menus, parameter names in Ableton, terrain names,
+presets, reminders, live translation and drawing. The code \texttt{Trgm}
+does not change, so Ableton recognises it as the same plugin: projects
+saved with ``Terreno'' open with Terrain and sound the same. Identifiers,
+order and meaning of the parameters do not change, nor does the sound.
+The name of a preset saved in Italian is shown with its English name.
+Decimals are written with a point. Before installing 0.3, remove the old
+\texttt{Terreno.vst3} and \texttt{Terreno.component} with
+\texttt{vst/togli\_vecchi.sh}.
+
+\textbf{0.2} (29/11/2026). The symbol \textasciitilde{} in the terrains
+row now has the same meaning as in Tape: \texttt{5\textasciitilde{}}
+means ``I get there gliding from the previous terrain'', while in 0.1 it
+meant ``I start from 5 and glide towards the next terrain'', and the
+common rule says a symbol never changes meaning from one plugin to
+another. The starting rows become \texttt{1 3 5\textasciitilde{}}, and
+the presets Slow blends and Three three two were updated to give the same
+musical result. Rows saved with 0.1 can still be read, but a
+\textasciitilde{} glides in the new direction, while parameters and
+identifiers stay as before. Checks done on Linux: the engine tests with
+g++ and clang, with the new glide tests (start from the previous terrain,
+from the menu terrain at start and from the clean sound after a rest), the
+preset test program, the VST3 host, pluginval at level 10 and Steinberg's
+VST3 validator.
+
+\textbf{0.1} (29/11/2026). First version, according to the specification
+decided with Gianluca on 28 and 29/11/2026 (in
+\texttt{vst/terrain/DA\_FARE.md}). Checks done on Linux: the engine tests
+compiled with g++ and clang (rows, terrains, filters, exact silence,
+transparency with Depth 0, DC component, aliasing, finite values and never
+above 0\,dBFS, 44.1, 48 and 96\,kHz with blocks from 1 to 1024 samples,
+pattern and glides, rest and Start, changes without jumps, compensation
+without pumping, stereo); a preset test program (no programs exposed to
+the host, changes inside a gesture, valid rows, Initial restoring the
+starting values, preset name saved and not reapplied, levels); a VST3
+host (parameters and identifiers in the order of the interface, states
+saved and reloaded with the same output); pluginval at level 10 and
+Steinberg's VST3 validator.
+
+\end{document}

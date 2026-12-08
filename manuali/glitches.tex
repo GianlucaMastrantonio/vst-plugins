@@ -1,0 +1,398 @@
+% Manuale di Glitches (fino al 7/12/2026 "Errori"), versione interna 0.5. Si compila con:  pdflatex glitches.tex  (due volte, per l'indice).
+\documentclass[11pt,a4paper]{article}
+\usepackage{stile}
+\manuale{Glitches}{0.5}
+\begin{document}
+\maketitle
+\tableofcontents
+\bigskip
+
+Glitches is an effect that damages the sound in a controlled way, with the
+digital errors typical of Oval and Alva Noto: skipping CDs, tiny fragments
+spinning on themselves, holes of silence and crumbling bits. The glitches
+fall on a grid synchronised with the song, and which glitch starts at each
+step is decided by you with a written sequence. With randomness, adjustable
+from zero, part of the steps can be chosen by the plugin according to the
+weights you set.
+
+\section{The grid}
+
+The grid step is 1/16, 1/32 or 1/64 and follows Ableton's tempo, also with
+the transport stopped, when the grid keeps going by itself at the
+project's BPM. At every step a glitch can start. If one starts while
+another is still playing, the old one fades out and the new one takes its
+place.
+
+\section{The four glitches}
+
+\subsection{Skip}
+
+Like a skipping CD. At the point of the step the output jumps back by a
+fragment and repeats it in jerks, then the present comes back. The
+material that passed in the meantime is lost, just as in a player that
+skips. You set the length of the fragment, from 10 to 250 ms, and the
+number of jumps, from 1 to 8. The length of the skip is therefore jumps
+times fragment: with 40 ms and 3 jumps it lasts 120 ms.
+
+\subsection{Loop}
+
+A tiny fragment, from 5 to 100 ms, taken from what has just passed and
+repeated for the whole length of the glitch. With fragments below 20 ms
+the repetition becomes a pitched buzz: 10 ms give a note around 100 Hz,
+5 ms around 200 Hz. The length is written in grid steps.
+
+\subsection{Hole}
+
+Hard silence for the length of the glitch, in grid steps. With the fade at
+zero the hole is an exact zero, with its two clicks.
+
+\subsection{Bit}
+
+The present sound is suddenly degraded. A single knob, Amount, controls
+three things together: the bits drop from 16 down to 2, the sample rate is
+divided by up to 32 by holding each sample, and a small part of the bits is
+inverted, which produces harsh crackles. With Amount at 20\% the sound is
+barely grainy, at 100\% a 2-bit skeleton remains. The length is written in
+grid steps. The inverted bits follow a fixed scheme tied to the step, so at
+zero randomness they repeat identically.
+
+Skip and loop always read material that has already passed, so Glitches
+has no latency and can be played live through the plugin.
+
+\section{The sequence}
+
+The sequence says which glitch starts at each step, one word per step, and
+repeats from the top forever. For example:
+
+\begin{verbatim}
+skip - - hole loop - bit -
+\end{verbatim}
+
+With the step at 1/16 these are eight sixteenths: a skip on the first, a
+hole on the fourth, a loop on the fifth, a bit degradation on the seventh,
+and the steps with \texttt{-} stay clean. The valid words are
+\texttt{skip}, \texttt{loop}, \texttt{hole}, \texttt{bit} and \texttt{-}
+for no glitch. The first two letters are enough, \texttt{sk lo ho bi}, and
+\texttt{bits} also works. The Italian words of versions before 0.5,
+\texttt{salto} and \texttt{buco} (also shortened to \texttt{sa} and
+\texttt{bu}), still work, so projects saved before play the same. Upper
+and lower case are the same. The sequence can have up to 64 steps and is
+applied with Enter. If it contains no valid word it turns red and the
+previous one stays in use.
+
+The letters \texttt{t}, \texttt{r}, \texttt{s} and \texttt{\textasciitilde}
+have a precise meaning in the other plugins, that is triplet, reverse,
+silence and glide. To avoid confusion, Glitches does not use them and
+flags them as errors. Numbers are not needed either, because each word is
+worth exactly one step.
+
+Under the field there is a fixed reminder with the valid words, and below
+that the translation of what the plugin has understood, word by word.
+Invalid words are in red with the reason written out, for example a single
+letter or a number.
+
+\section{Randomness and weights}
+
+At zero randomness the sequence is followed exactly. Going up, each step
+has a probability equal to the randomness of being replaced by a choice
+made according to the weights. There are five weights: one per glitch type
+and one for no glitch. If you set the skip and loop weights to 25, the bit
+weight to 50 and the others to zero, the replaced steps will be a quarter
+skips, a quarter loops and half bit degradations. The no-glitch weight
+lets randomness also remove glitches, as well as add them. Randomness also
+varies lengths and durations by up to half more or less, and the number of
+jumps of the skip.
+
+Randomness restarts from the same point every time the transport starts
+and every time Start is switched on, so two playbacks of the same passage
+sound identical.
+
+\section{Output and fades}
+
+Dry sets the level of the clean sound, outside the glitches, and Glitches
+the level of the sound during the glitches. With Dry at minimum you hear
+only the glitches, separated by silence. Fade is the length of the fades at
+the start and end of each glitch and at every turn of skip and loop, from 0
+to 20 ms. Here zero makes sense: the clicks of hard cuts are part of the
+sound of digital glitches, so at zero the plugin softens nothing.
+
+\section{Parameters in Ableton}
+
+\textbf{Preset}, at the top right: Initial restores all the starting
+values, the others are described in the section The presets. A preset
+changes the grid step, the randomness, the fade, the weights, the controls
+of the four glitches and the sequence. It leaves Dry, Glitches and Start as
+they are. The name of the chosen preset is saved with the project, together
+with the values.
+
+\textbf{Names in Ableton.} Since 0.3 the names Ableton shows in the
+parameter view and in automations are at most 14 characters long, so they
+are not cut. Where they do not fit they are shortened, always with the
+same abbreviations in all the plugins.
+
+\textbf{Order in Ableton.} Since 0.3 the parameters appear in Ableton in
+the order of the interface, from top to bottom and from left to right:
+Step, Randomness, Fade, Dry, Glitches, Start, Start quantize and
+Reference, then the table row by row: Skip weight, Skip fragment, Skip
+jumps, Loop weight, Loop fragment, Loop length, Hole weight, Hole length,
+Bit weight, Bit amount, Bit length and None weight. Each parameter's
+identifier is its position in the list: 0, 1, 2 and so on, with Bypass at
+the end. Ableton saves automations and mappings with this number, which is
+why a new parameter, in a future version, will always go at the end of the
+list and no parameter will be removed. With Configure you still choose
+which parameters to show.
+
+\section{Start}
+
+Start is an automatable switch. Off lets the dry sound through, and any
+glitch in progress fades out. When it is switched on the grid restarts,
+snapped to the subdivision chosen in Start quantize: none, 1/16 or 1 bar,
+with 1/16 as default. Snapping is there because Ableton's automations are
+not always sample-accurate.
+
+Reference decides where the steps are counted from. With Song, the
+default, the sequence is locked to the position in the song, so the same
+point of the song always gives the same glitch even after switching off and
+on. With Start the sequence restarts from the first step every time you
+switch Start on, and also when the transport starts and after a jump of the
+position, for example at every pass of a loop.
+
+\section{Drawing}
+
+Under the sequence there is a row of boxes, one per step: blue skip, green
+loop, grey hole, orange bit, empty those without a glitch. During playback
+the box of the current step has an orange outline, and the label at the top
+says which glitch is playing. The boxes show the written sequence: with high
+randomness the replaced steps do not appear.
+
+\section{The presets}
+
+The presets are chosen from the Preset menu at the top right, divided into
+six groups: Basic, Clicks and micro cuts, Rock, Loops and stutters, Bits
+and decay, Random. There are thirty-two.
+
+A preset sets the sound of the glitches: the grid step, the randomness,
+the fade, the five weights, fragment and jumps of the skip, fragment and
+length of the loop, the length of the hole, amount and length of the bit,
+and the sequence. It does not touch Dry, Glitches, Start, Start quantize
+and Reference, because they depend on how you use the plugin in the track.
+Every parameter that changes reaches Ableton as if you had turned its
+knob: Ableton's parameter view shows the new values at once.
+
+The name of the chosen preset is saved with the project. When you reopen
+the project the preset is not applied again: the saved values and sequence
+apply, including those you changed by hand after choosing it. The menu
+shows the name of the last preset chosen even if you then changed
+something. A project saved before 0.5 shows the English name of the
+preset. The presets are not visible to Ableton as programs, so Ableton
+cannot change them on its own. A preset you like, even modified, can be
+saved as an Ableton preset with the device's save button.
+
+The levels were checked with Dry and Glitches at 0\,dB and with an input
+at $-9$\,dBFS peak: a rhythm guitar, a synthetic voice, drums and a pure
+sine. Skip, loop and hole do not raise the level: they repeat or remove
+the sound that is there, so the presets without bits stay at the input
+peak. Bit, instead, inverts some bits of the samples, and an inverted bit
+can make a single-sample peak up to half of full scale, whatever the
+input. That is why the presets with bits, Initial included, reach about
+$-1$\,dBFS with an input at $-9$\,dBFS. With an input louder than
+$-6$\,dBFS an inverted bit reaches the safety limiter, which since 0.4
+stops it at 0\,dBFS. Destroyed bits is the exception: with amount at
+100\% the sound drops to 2 bits, nothing is inverted and the peak stays at
+$-6$\,dBFS.
+
+For songs with drums and guitars: the Rock group has the end-of-bar
+stutter, the loop roll, the sixteenth gate and the skips that break the
+riff; Clicks and micro cuts works at 1/32 and 1/64 with hard cuts, in the
+manner of Alva Noto; Loops and stutters turns tiny fragments into pitched
+buzzes and frozen notes; Bits and decay crumbles the sound; Random lets the
+plugin choose, always in the same way at every playback. In the tables the
+middle column gives the grid step and, when there is one, the randomness.
+
+\subsection{Basic}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{8.6cm}}
+Preset & Step & What it does \\
+\hline
+Initial & 1/16 & the starting values: skip, hole, loop and bit in eight sixteenth steps \\
+One skip per bar & 1/16 & a CD skipping just once, on the third beat: it jumps back 150 ms twice \\
+Skipping CD & 1/16 & 90 ms skips repeated three times, three per bar, like a scratched disc \\
+Loops on the beat & 1/16 & on every beat a 25 ms fragment repeated for a sixteenth \\
+Offbeat bits & 1/16 & on the offbeat of every beat the sound loses bits for a sixteenth \\
+Offbeat holes & 1/16 & a sixteenth of silence on the offbeat of every beat: a rhythmic gate \\
+\end{longtable}
+
+\subsection{Clicks and micro cuts}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{8.6cm}}
+Preset & Step & What it does \\
+\hline
+Micro cuts & 1/32 & hard 1/64 cuts on a thirty-second grid, no fade: every cut clicks \\
+Sixteenth clicks & 1/64 & on every sixteenth an 8 ms hole with no fade: a row of regular clicks \\
+Punctuation & 1/64 & a few very short cuts and bits scattered over a bar on a 1/64 grid \\
+Digital grain & 1/64 & short dense bits on a 1/64 grid: the sound turns grainy \\
+Dust & 1/32, random 40\% & random micro cuts and very short bits, like dust on the signal \\
+\end{longtable}
+
+\subsection{Rock}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{8.6cm}}
+Preset & Step & What it does \\
+\hline
+End-of-bar stutter & 1/16 & the last beat of the bar gets stuck on a 30 ms fragment \\
+Loop roll & 1/32 & the last beat becomes a roll: a new loop on every thirty-second \\
+Sixteenth gate & 1/16 & every other sixteenth: the guitar becomes a square tremolo \\
+Broken riff & 1/16 & 120 ms skips and a hole: the riff breaks twice per bar \\
+Broken drums & 1/16 & loop, hole and skip wedged into the bar: a broken groove \\
+Double hit & 1/16 & on the second sixteenth of every beat the last 120 ms come back: every hit on the beat repeats \\
+\end{longtable}
+
+\subsection{Loops and stutters}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{8.6cm}}
+Preset & Step & What it does \\
+\hline
+Stutter & 1/16 & a 12 ms fragment repeated for two sixteenths, twice per bar \\
+Buzz & 1/16 & a 5 ms loop that becomes a buzzing note, on the last sixteenth of every beat \\
+Frozen note & 1/16 & at the start of the bar 50 ms frozen for half a bar \\
+1/64 grains & 1/64 & on every eighth an 8 ms loop a sixteenth long, on a 1/64 grid: a metallic grain \\
+Long jump & 1/16 & once per bar the disc jumps back 200 ms four times \\
+\end{longtable}
+
+\subsection{Bits and decay}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{8.6cm}}
+Preset & Step & What it does \\
+\hline
+Light bits & 1/16 & the sound loses a few bits continuously: a light, constant dirt \\
+Destroyed bits & 1/16 & twice per bar two sixteenths with maximum degradation \\
+Broken radio & 1/16 & strong bits in a three plus three plus two rhythm, like a crackling radio \\
+Eight bit & 1/16 & every other beat at low resolution, in whole blocks \\
+Bits on the tail & 1/16 & at the end of the bar three heavily degraded sixteenths \\
+\end{longtable}
+
+\subsection{Random}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{8.6cm}}
+Preset & Step & What it does \\
+\hline
+Light random & 1/16, random 25\% & about one step in six becomes a glitch chosen by the weights \\
+Dense random & 1/32, random 70\% & on a thirty-second grid more than half the steps become a glitch chosen by the weights \\
+Random skips & 1/16, random 30\% & only skips, now and then, of variable length \\
+Total glitch & 1/32, random 100\% & almost every thirty-second is a random glitch, no fade \\
+Random holes & 1/16, random 35\% & about one step in six disappears for a sixteenth, like a signal coming and going \\
+\end{longtable}
+
+\section{Examples}
+
+\begin{verbatim}
+- - - - - - - skip - - - - - - skip -       step 1/16
+\end{verbatim}
+
+Two 60 ms skips with 4 jumps per bar, on the piano: the classic skipping
+CD.
+
+\begin{verbatim}
+- - ho - - ho - - - ho - ho - - - -         step 1/32, fade 0
+\end{verbatim}
+
+Hard thirty-second holes, rhythmic, with their clicks.
+
+\begin{verbatim}
+- - - - - loop - - - - - - - - - - - loop - - - - - -   step 1/32
+\end{verbatim}
+
+12 ms loops lasting three steps: pitched buzzes on the guitar.
+
+\begin{verbatim}
+skip - - hole loop - bit -                  randomness 35%
+\end{verbatim}
+
+The default sequence with a third of the steps chosen by the weights: a
+carpet of glitches that changes but stays the same when listened to again.
+
+\section{Versions}
+
+In Ableton the plugin is called just ``Glitches'', with no number, in the
+manufacturer folder Gianluca Mastrantonio. Name, files
+(\texttt{Glitches.vst3} and \texttt{Glitches.component}) and code
+(\texttt{Ergm}) stay fixed: every build replaces the installed one and all
+projects use the latest. This manual describes internal version 0.5, which
+is shown in small type in the interface together with the build date. The
+builds, with version, date and sources, are in
+\texttt{vst/compilati/Glitches/} (those up to 0.4 in
+\texttt{vst/compilati/Errori/}): to go back to one of them, copy its
+\texttt{.vst3} and \texttt{.component} into the Mac's plugin folders.
+
+Compared with 0.4, version 0.5 is in English. The plugin, which used to be
+called ``Errori'', is now called ``Glitches'', and the whole interface is
+in English: labels, menus, parameter names in Ableton, presets, reminders
+and translations. The code \texttt{Ergm} does not change, so Ableton
+recognises it as the same plugin: projects saved with ``Errori'' open with
+Glitches and sound the same. In the sequence you now write \texttt{skip}
+and \texttt{hole}; \texttt{salto} and \texttt{buco} still work.
+Identifiers, order and meaning of the parameters do not change, nor does
+the sound. The name of a preset saved in Italian is shown with its English
+name. Before installing 0.5, remove the old \texttt{Errori.vst3} and
+\texttt{Errori.component} with \texttt{vst/togli\_vecchi.sh}.
+
+Compared with 0.3, version 0.4 adds at the end of the chain the safety
+limiter shared by all the plugins, with instant attack, 100\,ms release
+and threshold at $-1$\,dBFS: the output never goes above 0\,dBFS. Below
+$-1$\,dBFS the limiter does not work and the sound is identical to 0.3
+sample by sample. Parameters and identifiers do not change.
+
+Compared with 0.2, version 0.3 changes these things. With the same
+settings the sound is identical to 0.2, and a project saved with 0.2 opens
+and sounds the same.
+
+\begin{itemize}
+\item Thirty-two presets in six groups, in the Preset menu at the top
+  right. The presets are only in the plugin's menu and are not presented
+  to Ableton as programs.
+\item Parameter names in Ableton at most 14 characters long.
+\item Parameters in Ableton in the order of the interface, with the
+  identifier equal to the position. Automations and mappings made in
+  Ableton on 0.2 have to be redone once, because in 0.2 the identifier was
+  another number. The values saved in the project, instead, load as
+  before.
+\end{itemize}
+
+Tests done on 0.3: the engine tests, as the engine did not change; every
+parameter a preset changes reaches the host inside a gesture, every
+sequence of every preset is accepted, Initial restores all the starting
+values and a preset does not touch Dry, Glitches and Start; a 0.2 state,
+played by 0.2 and by 0.3 in the test host with six automations, gives
+output identical byte for byte, even after saving it again with 0.3; in
+the host the parameters have identifiers 0, 1, 2 and so on in the order of
+the interface, with no programs exposed; pluginval at level 10, including
+Steinberg's VST3 validator, passed.
+
+\section{Known limits}
+
+\begin{itemize}
+\tightlist
+\item
+  The grid is counted from the start of the song, not from the start of
+  the bar: with a time signature change the steps stay regular but do not
+  restart on the new bar.
+\item
+  Glitches start with sample precision, but their length in steps is
+  worked out with the tempo of the moment they start. With a tempo ramp a
+  long glitch lasts what it was worth at its start.
+\item
+  One glitch at a time: the new one replaces the previous one.
+\item
+  Without quantization, switching Start on is only as precise as the audio
+  block.
+\item
+  Inverted bits can make single-sample peaks up to half of full scale, so
+  with an input louder than $-6$\,dBFS the safety limiter works, which
+  keeps the output at 0\,dBFS but for a few moments also lowers the rest of
+  the sound.
+\item
+  With long sequences, for example the 64 steps of Punctuation, the
+  translation under the field shows only the first lines.
+\item
+  The presets are only in the plugin's menu: to have them in Ableton's
+  browser, save an Ableton preset.
+\item
+  A parameter added in a future version will appear at the end of
+  Ableton's parameter view, not next to its neighbours.
+\end{itemize}
+
+\end{document}

@@ -1,0 +1,64 @@
+% Stile comune dei manuali dei plugin (vst/manuali).
+% Si compila con pdflatex:  pdflatex <nome>.tex  (due volte, per l'indice).
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{stile}[2026/12/07 Stile dei manuali dei plugin]
+
+\RequirePackage[T1]{fontenc}
+\RequirePackage[utf8]{inputenc}
+\RequirePackage[british]{babel}
+\RequirePackage{tgpagella}
+\RequirePackage{tgheros}
+\RequirePackage{lmodern}
+\renewcommand{\rmdefault}{qpl}
+\renewcommand{\sfdefault}{qhv}
+\renewcommand{\ttdefault}{lmtt}
+\RequirePackage{textcomp}
+\RequirePackage{amssymb}
+\RequirePackage{microtype}
+\RequirePackage[a4paper,margin=2.5cm]{geometry}
+\RequirePackage[parfill]{parskip}
+\RequirePackage{xcolor}
+\RequirePackage{titlesec}
+\RequirePackage{enumitem}
+\RequirePackage{fancyvrb}
+\RequirePackage{booktabs}
+\RequirePackage{longtable}
+\RequirePackage{array}
+\RequirePackage{newunicodechar}
+\RequirePackage[hidelinks]{hyperref}
+
+% Colori
+\definecolor{accento}{HTML}{B8741A}
+\definecolor{grigio}{HTML}{555A62}
+
+% Caratteri non presenti nei font di testo
+\newunicodechar{×}{\ensuremath{\times}}
+\newunicodechar{◀}{\ensuremath{\blacktriangleleft}}
+\newunicodechar{·}{\textperiodcentered}
+
+% Titoli delle sezioni
+\titleformat{\section}{\sffamily\Large\bfseries\color{accento}}{}{0pt}{}
+\titleformat{\subsection}{\sffamily\large\bfseries}{}{0pt}{}
+\titleformat{\subsubsection}{\sffamily\normalsize\bfseries}{}{0pt}{}
+\titlespacing*{\section}{0pt}{1.6em}{0.6em}
+\titlespacing*{\subsection}{0pt}{1.2em}{0.4em}
+\setcounter{secnumdepth}{0}
+\setcounter{tocdepth}{2}
+
+% Elenchi compatti
+\setlist{itemsep=0.25em,topsep=0.3em}
+\providecommand{\tightlist}{\setlength{\itemsep}{0.25em}\setlength{\parskip}{0pt}}
+
+% Esempi di pattern e schemi in monospazio, con una riga a sinistra
+\RecustomVerbatimEnvironment{verbatim}{Verbatim}%
+  {fontsize=\small,frame=leftline,framerule=1.2pt,rulecolor=\color{accento},framesep=4mm,xleftmargin=2mm}
+
+% Titolo: \manuale{Nome del plugin}{versione}. Dal 7/12/2026 i manuali sono in inglese.
+\newcommand{\manuale}[2]{%
+  \title{\sffamily\bfseries\color{accento}#1\\[0.4em]\large\color{grigio}manual, version #2}%
+  \author{}\date{}%
+  \hypersetup{pdftitle={#1, manual, version #2},pdfauthor={Gianluca Mastrantonio}}}
+\makeatletter
+\renewcommand{\maketitle}{%
+  \begin{center}{\Huge\@title\par}\end{center}\vspace{1.2em}}
+\makeatother

@@ -1,0 +1,515 @@
+% Manuale di Impulses (fino al 7/12/2026 "Impulsi"), versione interna 0.6. Si compila con:  pdflatex impulses.tex  (due volte, per l'indice).
+\documentclass[11pt,a4paper]{article}
+\usepackage{stile}
+\manuale{Impulses}{0.6}
+\begin{document}
+\maketitle
+\tableofcontents
+\bigskip
+
+Impulses is a MIDI instrument with six synthesised sounds, very short and
+clean, designed for the electronic layer of Alva Noto's records with
+Ryuichi Sakamoto: dry clicks, sine pulses, sub hits, fragments of noise,
+dirty digital tones and click trains. Every MIDI note starts a sound, and
+which sound starts is decided by a sequence you write or by the key you
+press. Notes have no length: only the start counts, and the sound lasts as
+long as its length control says.
+
+\section{Versions}
+
+In Ableton the plugin is called just ``Impulses'', with no number, in the
+manufacturer folder Gianluca Mastrantonio. Name, files
+(\texttt{Impulses.vst3} and \texttt{Impulses.component}) and code
+(\texttt{Imgm}) stay fixed: every build replaces the installed one and all
+projects use the latest. This manual describes internal version 0.6, which
+is shown in small type in the interface together with the build date. The
+builds, with version, date and sources, are in
+\texttt{vst/compilati/Impulses/} (those up to 0.5 in
+\texttt{vst/compilati/Impulsi/}): to go back to one of them, copy its
+\texttt{.vst3} and \texttt{.component} into the Mac's plugin folders.
+
+Compared with 0.5, version 0.6 is in English. The plugin, which used to be
+called ``Impulsi'', is now called ``Impulses'', and the whole interface is
+in English: labels, menus, parameter names in Ableton, presets, reminder
+and live translation. The sound that used to be called ``raffica'' is now
+called ``burst'' and ``rumore'' is now ``noise''; in the sequence the
+Italian names (\texttt{rumore}, \texttt{digitale}, \texttt{raffica} and
+their two letters) are still accepted, so a sequence saved in a project
+keeps working. The code \texttt{Imgm} does not change, so Ableton
+recognises it as the same plugin: projects saved with ``Impulsi'' open with
+Impulses and sound the same. Identifiers, order and meaning of the
+parameters do not change, nor does the sound. The name of a preset saved
+in Italian is shown with its English name. Decimals are written with a
+point. Before installing 0.6, remove the old \texttt{Impulsi.vst3} and
+\texttt{Impulsi.component} with \texttt{vst/togli\_vecchi.sh}.
+
+Compared with 0.4, version 0.5 changes only one thing: each parameter has
+its position in the list as identifier, so Ableton shows the parameters in
+the order of the interface. With the same settings the sound is identical
+to 0.4, and a project saved with 0.4 opens and sounds the same. Automations
+and mappings made in Ableton on the parameters of 0.4, instead, no longer
+find their parameter and have to be redone.
+
+Compared with 0.3, version 0.4 changes these things. With the same
+settings the sound is identical to 0.3, and a project saved with 0.3 opens
+and sounds the same, automations included.
+
+\begin{itemize}
+\tightlist
+\item
+  Thirty presets in six groups, in the plugin's Preset menu (section The
+  presets).
+\item
+  The presets are only in the plugin's menu: Ableton no longer sees them
+  as programs and can no longer change them on its own.
+\item
+  The parameter names Ableton sees are at most 14 characters long, so they
+  are not cut (section Parameters).
+\item
+  The parameters are listed in the order of the interface.
+\end{itemize}
+
+Compared with 0.2, version 0.3 only changed the name in Ableton, now
+without a number, and the code.
+
+Compared with 0.1, version 0.2 adds these things.
+
+\begin{itemize}
+\tightlist
+\item
+  Under the sequence there is a fixed reminder of the names and, under
+  that, the live translation: while you type you see step by step which
+  sound you wrote, and invalid words are in red with the reason.
+\item
+  The letter \texttt{s} on its own is a rest, as in the other plugins.
+\item
+  Start, Start quantize and Reference, as in the other plugins.
+\item
+  The ping reaches 16\,kHz (before 12\,kHz) and the digital 12\,kHz
+  (before 8\,kHz), with no aliasing.
+\item
+  A light Saturation on the output and a safety limiter at the end, as in
+  Vowels, Bands, Burst and Grains.
+\item
+  The presets: Initial and three ``rock'' presets.
+\end{itemize}
+
+With the starting settings 0.2 sounds like 0.1. The only part of the sound
+that changed is the digital above 4\,kHz, explained further on.
+
+\section{The six sounds}
+
+\textbf{click}: a single-sample impulse passed through a filter. With the
+tone high and the resonance low it is a very dry tick; with the tone low
+and the resonance high it becomes a dark, slightly pitched tock. It is the
+sound that dies first, because the filter's resonance decays on its own
+even before the set length.
+
+\textbf{ping}: a pitched sine with instant attack and a short tail,
+between 40\,Hz and 16\,kHz. The drop, in semitones, starts the sine higher
+and brings it down in a few tens of milliseconds to the right pitch, which
+gives it a more percussive hit. Since 0.2 the sine never goes above 45\%
+of the sample rate (21.6\,kHz at 48\,kHz): a high ping with a lot of drop
+starts from there instead of folding into a false whistle lower down.
+
+\textbf{sub}: the same principle as the ping between 25 and 120\,Hz, with
+an initial drop of one octave. It is for the low hits under the clicks.
+
+\textbf{noise}: band-pass filtered white noise. The centre chooses the
+zone, the width goes from a narrow band, almost a whistle (0), to a wide
+band (1). With lengths of a few milliseconds it becomes a crackle.
+
+\textbf{digital}: a high square wave left deliberately dirty, between
+40\,Hz and 12\,kHz. The dirt removes bits (from 16 down to 3) and holds
+each sample for several samples in a row, so it adds aliasing and makes
+the envelope lose steps too: this aliasing is intended, it is the
+character of the sound. The starting wave, instead, changes with the
+pitch. Up to 4\,kHz it is the same square as 0.1, sample by sample.
+Between 4 and 8\,kHz it gradually turns into a square without aliasing,
+made only of the odd harmonics below 45\% of the sample rate. From 8\,kHz
+up it is only that. Above 8\,kHz the harmonics of the square would all
+fall beyond the limit, so without dirt the high digital is almost a sine.
+
+\textbf{burst}: a train of clicks at the chosen frequency. Below 20\,Hz
+you hear the single clicks, above a few tens of Hz they become a buzz. The
+tone goes from dark (0) to bright (1).
+
+\section{How the sound is chosen}
+
+\textbf{Sequence.} Write the names of the sounds separated by spaces, for
+example \texttt{click\ ping\ click\ sub}, and press Enter. Every note that
+arrives takes the next step and the sequence starts again from the top
+when it ends: the rhythm comes from the notes of the MIDI clip, the
+sequence only decides the sound. The first two letters are enough
+(\texttt{cl\ pi\ cl\ su}), and a dot \texttt{.} or an \texttt{s} on its
+own is a rest: the note arrives but nothing plays. The Italian names of
+the earlier versions (\texttt{rumore}, \texttt{digitale},
+\texttt{raffica}) still work. The sequence can have up to 64 steps. The
+sequence restarts from the beginning every time Ableton's transport
+starts.
+
+Under the field the reminder always recalls the names:
+
+{\fvset{fontsize=\footnotesize}
+\begin{verbatim}
+click ping sub noise digital burst, two letters are enough (cl pi su no di bu)  ·  . or s rest
+\end{verbatim}
+}
+
+Under that the translation shows what the plugin has understood, while
+you type and before you press Enter. For \texttt{cl\ pi\ xx\ .\ no} it
+reads:
+
+\begin{verbatim}
+1 click  ·  2 ping  ·  'xx': not a sound, ignored  ·  3 rest  ·  4 noise
+\end{verbatim}
+
+Valid words are numbered with their step, invalid ones are in red and are
+skipped. The possible reasons are these: a word that is not a sound; a
+single letter (``one letter is not enough''); a number, because there are
+no lengths here; \texttt{t}, \texttt{r} and \texttt{\textasciitilde},
+which in the other plugins are triplet, reverse and glide and are not
+needed here; a step beyond the sixty-fourth. If no valid sound is left the
+translation says so, the text turns red after Enter and the previous
+sequence stays.
+
+\textbf{Keys.} The white keys choose the sound: C click, D ping, E sub, F
+noise, G digital, A burst. B and the black keys do not play. The octave
+shifts the pitch of all sounds: Ableton's C3 (note 60) and the notes of
+its octave do not shift it, every octave up doubles it and every octave
+down halves it. If a pitch goes out of the sound's range it is limited
+(for example the sub does not go above 120\,Hz). In this mode the
+sequence is not used, and reminder and translation are dimmed.
+
+\section{Parameters}
+
+\textbf{Preset}, at the top right: Initial restores all the starting
+values (those of 0.1), the others are described in the section The
+presets. A preset changes the controls of the sounds, the randomness,
+Tune, the saturation and the sequence, and leaves Sound choice, Output and
+Start as they are.
+
+\textbf{Sound choice}: Sequence or Keys, as above.
+
+\textbf{Tune}: if it is on, in Sequence mode ping and digital take the
+pitch of the MIDI note instead of that of their control. The other sounds
+always use their control.
+
+\textbf{Randomness} (from 0 to 100\%): at 0 everything is deterministic
+and the sequence runs exactly. Above 0 each step of the sequence has a
+probability equal to the randomness of being replaced by a sound drawn
+according to the weights. The same randomness also varies length and
+pitch (at most by a factor of 2 more or less at 100\%), character (at
+most by half its range) and pan (up to 1 more or less). In Keys mode the
+sound stays that of the key and only length, pitch, character and pan
+vary. The random generator restarts from a fixed seed every time the
+transport starts, so two playbacks of the same passage sound identical
+and a result you like can be found again.
+
+\textbf{Output} (dB): overall volume.
+
+\textbf{Start}, \textbf{Start quantize}, \textbf{Reference}: when the
+notes can play, described in the section Start.
+
+\textbf{Saturation} (from 0 to 100\%): described in the section
+Saturation and limiter.
+
+Then there is the table of sounds, one column per sound and one row per
+control.
+
+\textbf{length} (ms): how long the sound lasts, with a decay that reaches
+$-60$\,dB at the end and the last millisecond brought to zero, so no cut
+click is left.
+
+\textbf{pitch} (Hz): for ping, sub and digital it is the pitch; for click
+it is the tone of the filter, for noise the centre of the band, for burst
+the frequency of the train. The centre of the ping and digital knobs is
+still that of 0.1 (about 690 and 570\,Hz): the knob just goes higher.
+
+\textbf{character}: changes meaning from sound to sound, as written above
+the box: resonance (click), drop in semitones (ping, sub), width (noise),
+dirt (digital), tone (burst).
+
+\textbf{level} (dB) and \textbf{pan} (from $-1$ fully left to $+1$ fully
+right).
+
+\textbf{weight in randomness} (from 0 to 100): how often the sound is
+drawn when the randomness replaces a step. A weight at 0 excludes the
+sound; if all weights are at 0 the sequence is never changed.
+
+The velocity of the note controls the level (from about $-20$\,dB at
+minimum velocity up to full level) and a little the length (from 70\% to
+100\%).
+
+All parameters can be automated in Ableton. The sequence is not a
+parameter but is saved with the project, together with the name of the
+chosen preset.
+
+\textbf{Names in Ableton.} Since 0.4 the names Ableton shows in the
+parameter view and in automations are at most 14 characters long, so they
+are not cut. The names of the sound controls are those of the interface
+with the name of the sound in front: for example Ping pitch, Sub drop,
+Noise centre. Where they do not fit they are shortened, always with the
+same abbreviations in all the plugins.
+
+\textbf{Order in Ableton.} Since 0.5 the parameters appear in Ableton in
+the order of the interface, from top to bottom and from left to right,
+with the sounds one after the other. Each parameter's identifier is its
+position in the list: 0, 1, 2 and so on, with Bypass at the end. Ableton
+saves automations and mappings with this number, which is why a new
+parameter, in a future version, will always go at the end of the list and
+no parameter will be removed. With Configure you still choose which
+parameters to show.
+
+\section{Start}
+
+Three controls decide when the notes can play.
+
+\textbf{Start} is an automatable switch. Off, new notes do not play;
+sounds already started finish on their own, without cuts. On, the notes
+play again.
+
+\textbf{Start quantize} snaps switching on to the next subdivision: None,
+1/16 or 1 bar, counted from the start of the song and with the bar taken
+from Ableton's time signature. The default is 1/16. Notes arriving between
+switching on and the snapped point do not play. Without quantization
+switching on happens at the start of the audio block in which Ableton
+changes the parameter, so with a precision of a few milliseconds. With the
+transport stopped switching on is immediate.
+
+\textbf{Reference} says where the sequence is counted from. With Song, the
+default, the sequence advances by one step at every note even while Start
+is off, without playing, and so does the randomness: when you switch on
+again you hear exactly what you would have heard if Start had stayed on.
+With Start the sequence and the randomness restart from the top with the
+first note after the snapped point, every time you switch off and on. With
+both references the sequence also restarts from the top every time the
+transport starts, as in 0.1.
+
+With the default values (Start on, Reference Song) Impulses behaves as if
+these controls were not there. Under the three controls a line says in
+words what happens with the choices made, for example ``Start on: when
+switched on it plays from the next sixteenth, with the sequence where it
+would have got to in the song.'' On the right the status line says
+``waiting for start'' while Start waits for the snapped point and ``Start
+off'' when it is off.
+
+\section{Saturation and limiter}
+
+\textbf{Saturation.} A soft curve (hyperbolic tangent) on the sound of
+Impulses, before the Output. At 0\%, the default, it touches nothing.
+Going up, small signals stay the same while the peaks are rounded and take
+on harmonics: clicks and pings become denser and cut through guitars and
+drums better. The input gain of the curve goes from 1 to 8 (up to
++18\,dB) and the output is divided by the same number, so more saturation
+also means lower peaks: at 20\% a peak at 0\,dBFS drops by about 3.5\,dB,
+a sound at $-6$\,dB by about 1\,dB. For a light saturation values between
+10 and 30\% are enough. Above 60\% the sound is squashed a lot.
+
+\textbf{Safety limiter.} At the very end, after the Output, there is a
+safety limiter, as in the other plugins. Below $-1$\,dBFS it does not
+touch the sound, above it lowers the volume at once and brings it back up
+in about a tenth of a second, and the output never goes above 0\,dBFS. It
+is there for the cases in which many sounds together, high levels and
+Output above 0\,dB add up too much signal. It has no controls.
+
+\section{The presets}
+
+The presets are chosen from the Preset menu at the top right, divided into
+six groups: Basic, Rock, Pure sines, Clicks and glitches, Lows, Bursts.
+There are thirty, the same in Impulses and in Response. In Impulses the
+sequence counts, in Response the two sequences of weak and strong attacks
+and the quantization.
+
+A preset sets the six sounds, the randomness, Tune, the saturation and the
+sequences. It does not touch Sound choice, Output and Start, because they
+depend on how you use the plugin in the track. Every parameter that
+changes reaches Ableton as if you had turned its knob: Ableton's parameter
+view shows the new values at once.
+
+The name of the chosen preset is saved with the project. When you reopen
+the project the preset is not applied again: the saved values apply,
+including those you changed by hand after choosing it. The menu shows the
+name of the last preset chosen even if you then changed something. A
+project saved before 0.6 shows the English name of the preset.
+
+Since 0.4 the presets are no longer visible to Ableton as programs. Up to
+0.3 they were, and Ableton could send program 0 back to the plugin: the
+plugin reloaded Initial and the preset chosen from the menu was lost. A
+preset you like, even modified, can be saved as an Ableton preset with the
+device's save button.
+
+The levels are set like this: playing each preset in Impulses in
+sixteenths at 120\,bpm, the peak is between $-6$ and $-3$\,dBFS, below the
+limiter's threshold. Initial and the three rock presets of 0.2 stay as
+they were. The presets that already have their sounds at maximum level
+(Rock, dirty burst; Digital glitch; Binary code; Engine) and those that in
+Response, on drums, would play too loud (Rock, offbeat ping; Dry clicks)
+stay lower, between $-10$ and $-7$\,dBFS. In Response, on the attacks of a
+synthetic drum kit and of a piano, no preset goes above $-1.5$\,dBFS.
+With sparser notes the level is lower, especially in the presets with long
+sines.
+
+For songs with drums and guitars: high sines sit well over the guitars,
+between 7 and 12\,kHz, where there is room; short clicks can do the job of
+a hi-hat; the sub clashes with the kick, so it must be kept low or
+side-chained from the kick. In the presets with Tune on (Sines on the
+chord, Long sine and sub, Bright bells, Sine bass) the pitch comes from the
+note of the clip.
+
+\subsection{Basic}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}p{6.8cm}}
+Preset & Sequence & What it does \\
+\hline
+Initial & \texttt{click\ ping\ click\ sub} & the plugin's starting values \\
+\end{longtable}
+
+\subsection{Rock}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}p{6.8cm}}
+Preset & Sequence & What it does \\
+\hline
+Rock, high pings & \texttt{ping\ click\ click\ click} & pings at 9.5 kHz and short clicks over guitars and drums \\
+Rock, clicks on the eighths & \texttt{click} & hard clicks at 8 kHz, in Response quantized to the eighths \\
+Rock, ping and noise & \texttt{ping\ noise\ noise\ noise} & a ping at 7 kHz and three noise hits at 9 kHz \\
+Rock, click hi-hat & \texttt{click\ click\ click\ noise} & clicks at 9 kHz like a closed hi-hat, noise like an open hi-hat \\
+Rock, sub and click & \texttt{sub\ click\ click\ click} & a sub hit at 52 Hz and three clicks, to put under the kick \\
+Rock, dirty burst & \texttt{burst\ .\ click\ .} & saturated bursts at 60 Hz, with a click in between \\
+Rock, offbeat ping & \texttt{.\ ping\ .\ ping} & pings at 11 kHz only on the offbeats, in Response on the eighths \\
+\end{longtable}
+
+\subsection{Pure sines}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}p{6.8cm}}
+Preset & Sequence & What it does \\
+\hline
+10 kHz sine & \texttt{ping\ .\ .\ .} & a pure sine at 10 kHz, fixed, every four notes \\
+Sines on the chord & \texttt{ping} & very long pure sines tuned to the notes: the notes of the chord stay suspended \\
+Long sine and sub & \texttt{ping\ .\ sub\ .} & a tuned sine and a sub at 52 Hz alternating \\
+Bright bells & \texttt{ping\ ping\ .\ ping} & tuned sines starting seven semitones up and dropping at once, like little bells \\
+Sine rain & \texttt{ping} & high sines changing pitch and position at every note \\
+Intermittent sines & \texttt{ping\ .\ ping\ ping\ .\ .\ ping\ .} & short sines at 7.8 kHz with the rests making the rhythm \\
+\end{longtable}
+
+\subsection{Clicks and glitches}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}p{6.8cm}}
+Preset & Sequence & What it does \\
+\hline
+Dry clicks & \texttt{click} & one-millisecond clicks at 3 kHz, dry as a woodblock \\
+Resonant clicks & \texttt{click\ click\ .\ click} & clicks resonating at 2.5 kHz, almost a note \\
+Digital glitch & \texttt{digital\ .\ digital\ digital} & short, dirty digital hits at 3 kHz \\
+Random glitches & \texttt{click\ digital\ .\ noise} & click, digital and noise chosen at random at every note \\
+Binary code & \texttt{digital\ digital\ .\ digital\ .\ digital\ digital\ .} & clean digital beeps at 8 kHz, in groups \\
+Dust & \texttt{noise\ .\ noise\ .\ .\ noise\ .\ .} & grains of noise at 12 kHz scattered across the stereo \\
+\end{longtable}
+
+\subsection{Lows}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}p{6.8cm}}
+Preset & Sequence & What it does \\
+\hline
+Sub 52 Hz & \texttt{sub\ .\ .\ .} & a long sub at 52 Hz, almost without drop \\
+Electronic kick & \texttt{sub\ .\ .\ .} & only a kick: sub with a two-octave drop on every quarter, in Response on the strong hits and every four weak ones \\
+Heartbeat & \texttt{sub\ .\ sub\ .\ .\ .\ .\ .} & two close sub hits, like a heartbeat \\
+Sine bass & \texttt{ping} & sines tuned to the notes and saturated, with low notes it becomes a bass you hear even over the guitars \\
+Dull thud & \texttt{sub\ noise\ .\ .} & sub at 38 Hz and a puff of low noise \\
+\end{longtable}
+
+\subsection{Bursts}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}p{6.8cm}}
+Preset & Sequence & What it does \\
+\hline
+Slow burst & \texttt{burst\ .\ .\ .} & 14 clicks per second for almost a second \\
+Buzz & \texttt{burst} & dark burst at 140 Hz, it becomes a buzz \\
+Engine & \texttt{burst\ burst} & long saturated burst at 45 Hz \\
+Click train & \texttt{burst} & very bright click trains at 25 Hz, half a second long, one per note \\
+Burst and ping & \texttt{burst\ ping\ .\ ping} & short burst at 80 Hz and ping at 9 kHz \\
+\end{longtable}
+
+\section{Some starting settings}
+
+\textbf{Alva Noto click grid.} Sequence mode, sequence
+\texttt{click\ click\ .\ click\ ping\ .}, click with tone 8000\,Hz and
+resonance 0, ping at 3520\,Hz with length 40\,ms and level $-14$\,dB. In
+Ableton a MIDI clip with a note every sixteenth gives a precise grid with
+the pings falling in fixed positions. Click pan at $-1$ and ping pan at
+$+1$ for the extreme separation of the records.
+
+\textbf{Sub under the piano.} Keys mode, only E (sub) and C (click). Sub
+at 45\,Hz with drop 12 and length 600\,ms, dark click with tone 400\,Hz
+and resonance 0.7. Few notes, on the strong moves of the piano.
+
+\textbf{Digital noise that changes without repeating.} Sequence
+\texttt{noise\ digital\ noise\ burst}, randomness at 30\%, high weights on
+noise and digital. Noise with length 8\,ms and width 0.2, digital with
+dirt 0.8. The variations stay the same at every playback.
+
+\textbf{An entry halfway through the song.} Automate Start: off in the
+verse, on at the start of the chorus, with Start quantize at 1 bar. With
+Reference Song the sequence enters already at the right step relative to
+the song; with Reference Start it enters from the first step.
+
+\section{Measurements}
+
+The measurements were made on Linux at 48\,kHz with the plugin's engine.
+
+\textbf{Digital without dirt.} Strongest component below 20\,kHz that is
+not a harmonic of the note, relative to the fundamental. The frequencies
+are chosen on purpose so that the period is not a whole number of
+samples, the case in which aliasing is heard.
+
+\begin{center}
+\begin{tabular}{lrr}
+Pitch & 0.1 & 0.2 \\
+\hline
+3.1\,kHz & $-20.8$\,dB & $-20.8$\,dB (same) \\
+4.1\,kHz & $-16.9$\,dB & $-17.1$\,dB \\
+5.3\,kHz & $-16.9$\,dB & $-20.3$\,dB \\
+6.1\,kHz & $-14.0$\,dB & $-20.4$\,dB \\
+7.9\,kHz & $-14.0$\,dB & $-46.0$\,dB \\
+8.1 to 12\,kHz & out of range & below $-110$\,dB \\
+\end{tabular}
+\end{center}
+
+Up to 4\,kHz the digital is identical to 0.1 even with dirt. With dirt
+above 0 the aliasing comes back, by choice: for a clean high digital keep
+the dirt below 0.07 (16 bits and no held samples).
+
+\textbf{Ping with drop.} A ping at 12\,kHz with a 24-semitone drop starts,
+on paper, from 48\,kHz. In 0.1 this gave false whistles below 11\,kHz at
+$-21$\,dB from the peak; in 0.2 they stay below $-120$\,dB. A ping at
+16\,kHz without drop is clean (nothing outside the note above $-60$\,dB).
+
+\section{Known limits}
+
+\begin{itemize}
+\tightlist
+\item
+  Polyphony is 32 voices. When it is exceeded, the oldest voice fades out
+  in 1\,ms instead of being cut.
+\item
+  Notes have no length: the note off is ignored.
+\item
+  In Keys mode pitches out of range are limited, so many octaves above or
+  below C3 no longer change anything for some sounds.
+\item
+  The random seed restarts only when the transport starts. Playing live
+  with the transport stopped the series continues from where it was.
+\item
+  Between 4 and 8\,kHz the digital is a mix of the 0.1 square and the one
+  without aliasing, so a little aliasing remains, less and less going up.
+\item
+  Through VST3 the initial value of the ping arrives as 1760.0001\,Hz
+  instead of 1760.0005\,Hz of 0.1, because the range is wider. In Keys
+  mode the difference from 0.1 stays below $-90$\,dB, that is it cannot be
+  heard.
+\item
+  The digital above 4\,kHz costs the processor a little more: a few more
+  sines per sample, at most three at 48\,kHz.
+\item
+  The presets are only in the plugin's Preset menu: Ableton does not show
+  them in its list. To find a sound again in Ableton's browser save it as
+  an Ableton preset.
+\item
+  A parameter added in a future version will appear at the end of
+  Ableton's parameter view, not next to the controls of its section.
+\end{itemize}
+
+\end{document}

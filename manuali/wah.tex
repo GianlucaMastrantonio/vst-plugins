@@ -1,0 +1,368 @@
+% Manuale di Wah, versione interna 0.5. Si compila con:  pdflatex wah.tex  (due volte, per l'indice).
+\documentclass[11pt,a4paper]{article}
+\usepackage{stile}
+\usepackage{amsmath}
+\newunicodechar{½}{\ensuremath{\tfrac{1}{2}}}
+\newunicodechar{⅓}{\ensuremath{\tfrac{1}{3}}}
+\newunicodechar{⅔}{\ensuremath{\tfrac{2}{3}}}
+\newunicodechar{⅙}{\ensuremath{\tfrac{1}{6}}}
+\manuale{Wah}{0.5}
+\begin{document}
+\maketitle
+\tableofcontents
+\bigskip
+
+Wah is a resonant band-pass filter that plays the part of a wah pedal, but
+the pedal is moved by a pattern you write, locked to the tempo of the
+song. The peak of the filter can go to positions from 0 to 100, to written
+notes, or follow the note you are playing. Each step jumps or glides, a
+row of accents raises the resonance on the steps you want as in a 303, and
+a drawn curve moves the peak within each note. It works on guitar, synth,
+voice, drums, on any sound that has something to bring out between 300 Hz
+and 3 kHz.
+
+In Ableton the plugin is called just ``Wah'', with no number, in the
+manufacturer folder Gianluca Mastrantonio. Name, files
+(\texttt{Wah.vst3} and \texttt{Wah.component}) and code (\texttt{Wagm})
+stay fixed: every build replaces the installed one and all projects use
+the latest. This manual describes internal version 0.5, which is shown in
+small type in the interface together with the build date. The builds, with
+version, date and sources, are in \texttt{vst/compilati/Wah/}: to go back
+to one of them, copy its \texttt{.vst3} and \texttt{.component} into the
+Mac's plugin folders.
+
+Compared with 0.4, version 0.5 is in English: labels, menus, parameter
+names in Ableton, presets, reminders, live translation and drawing. The
+name stays ``Wah''. Notes are written with English names (A3, C\#4); the
+Italian names (La3, Do\#4) are still accepted, so the rows saved in a
+project keep working. Identifiers, order and meaning of the parameters do
+not change, nor does the sound: projects saved with 0.4 open and sound the
+same. The name of a preset saved in Italian is shown with its English
+name. Decimals are written with a point.
+
+Compared with 0.3, version 0.4 changes the order of the parameters in
+Ableton, which is now that of the interface (see Order in Ableton), and
+the names, which stay within 14 characters with the abbreviations common
+to the other plugins. Each parameter's identifier is its position in the
+list, so automations and mappings made in Ableton with earlier versions
+have to be redone once, while the values saved in the project load as
+before. In addition, at the end of the chain there is the safety limiter
+common to all the plugins, with instant attack, 100\,ms release and
+threshold at $-1$\,dBFS: the output never goes above 0\,dBFS. Below
+$-1$\,dBFS the limiter does not work and the sound is identical to 0.3
+sample by sample.
+
+Compared with 0.2, version 0.3 adds the Preset menu at the top right, with
+nine presets in four groups, described in the section The presets, and
+moves the latency label next to the version to make room for it.
+Parameters, identifiers and sound do not change: a project saved with 0.2
+opens and sounds the same. Version 0.2, compared with 0.1, only changed
+the name in Ableton, now without a number, and the code.
+
+\section{The filter}
+
+The filter has a peak with gain 1 at its frequency, so the note falling on
+the peak passes at the same volume as the input and the rest is
+attenuated. It is a state-variable filter, stable at every frequency and
+every resonance even when the peak jumps from one end to the other.
+
+\begin{description}
+\item[Closed] the frequency of the peak at position 0, from 30 Hz to
+  2 kHz, starting at 350 Hz.
+\item[Open] the frequency of the peak at position 100, from 200 Hz to
+  12 kHz, starting at 2.2 kHz.
+\item[Resonance] how narrow and marked the peak is, from 0 to 100. It
+  corresponds to a quality factor Q going from 0.6 to 12: low, the wah is
+  soft and wide, high, it ``talks'' and whistles.
+\item[Mix] the blend between the original sound and the filtered one. At 0
+  only the original passes, identical to the input.
+\item[Volume] the output volume, from $-24$ to $+12$ dB.
+\end{description}
+
+Between Closed and Open the positions are spread evenly for the ear, that
+is in octaves and not in Hz: with the starting values position 50 is at
+877 Hz, musically halfway between 350 Hz and 2.2 kHz.
+
+\section{How the pedal moves}
+
+The Movement menu has two choices. With \emph{Pattern} the peak follows
+the rows described below. With \emph{Pedal} the peak is where the Pedal
+knob puts it, from 0 to 100: it is the choice for using Wah as a real
+pedal, drawing an automation in Ableton or moving the knob with a
+controller.
+
+The Positions menu chooses what you write in the positions row.
+
+\subsection{0--100}
+
+The row contains numbers from 0 (closed, dark) to 100 (open, bright).
+Numbers outside 0--100 are limited and the translation says so.
+
+\begin{verbatim}
+0 100            closed, open: the classic choppy wah
+0 100~ 40 80     closed, then glides to open, then 40, then 80
+20 30 40 50~     rises in steps and then glides
+\end{verbatim}
+
+\subsection{Notes}
+
+The row contains notes, and the peak tunes exactly to those notes. The
+names are English or Italian, with \texttt{\#} or \texttt{b} for
+accidentals, and the octave follows Ableton: C3 is middle C and A3 is
+440 Hz. Here the peak does not depend on Closed and Open.
+
+\begin{verbatim}
+A3 E4 C5             La3 Mi4 Do5, the same thing in Italian
+Bb2 F3 D4~           Sib2 Fa3 Re4~, the last one glides in
+\end{verbatim}
+
+With high resonance the wah sounds like a melody over the sound: the notes
+of the row can be heard even when the input is playing something else.
+
+\subsection{Follows the note}
+
+The plugin recognises in real time the incoming note and puts the peak on
+that note multiplied by the Ratio, from 0.5 to 8. With ratio 2 the peak
+sits an octave above the played note, with 3 on the twelfth, with 1 on the
+note itself. This way the colour of the wah stays the same all along the
+neck or the keyboard.
+
+Recognition works on notes between 60 Hz and 2 kHz, that is on the whole
+guitar and on most of voice and synth. When there is no clear note, for
+example on a dense chord or on a noise, the peak stays on the last
+recognised note. To align the filter with the note just recognised the
+plugin delays the sound by 10 ms, and declares it to Ableton as latency:
+in playback Ableton compensates for it, live you hear it. In the other two
+modes the latency is zero, and the label at the top, next to the version,
+always shows the current one.
+
+In this mode the positions row is not needed. The times row still counts,
+because it decides the steps of the accents.
+
+\section{The rows}
+
+There are three rows: times, positions (or notes) and accents. Each row
+repeats on its own, so if they have different lengths they drift against
+each other and the full combination repeats only after many steps. Under
+each row there is a fixed reminder of the symbols valid there, and under
+that the translation of what the plugin has understood, element by
+element. Invalid elements are written in red with the reason, and are
+ignored until you correct them.
+
+\subsection{Times}
+
+When the pedal moves, in sixteenths, with the notation common to all the
+plugins.
+
+\begin{description}
+\item[numbers] sixteenths: \texttt{4} is one beat in 4/4, \texttt{2} an
+  eighth;
+\item[fractions] \texttt{1/2} is a thirty-second;
+\item[\texttt{t}] triplet: \texttt{2t} is two sixteenths in triplet, that
+  is $\tfrac{4}{3}$ of a sixteenth;
+\item[\texttt{s}] the pedal stays where it is for that step, and that step
+  does not use up a position.
+\end{description}
+
+\begin{verbatim}
+2 2 1 1 2        the cycle lasts 8 sixteenths in five steps
+4 2s 2           one beat, then still for an eighth, then an eighth
+2t 2t 2t 2       three triplet eighths and one straight eighth
+\end{verbatim}
+
+The summary line writes the length of the cycle with the unit explicit,
+for example ``cycle 8/16'' or ``cycle 6⅙/16'' if there are fractions.
+
+\subsection{Jump or glide}
+
+A position or a note with \texttt{\textasciitilde}, before or after the
+number, gets there gliding from the previous position instead of jumping.
+The Glide control says how long the glide lasts, as a percentage of the
+step: at 100\% the peak reaches its destination right at the end of the
+step, at 50\% it gets there halfway and then stays there. Jumps are
+smoothed over a few milliseconds, so they do not click.
+
+\subsection{Accents}
+
+The accents row uses the symbols \texttt{>} strong, \texttt{.} weak and
+\texttt{-} normal, also written together (\texttt{>-.-}). On the strong
+step the resonance rises and the volume grows a little, on the weak step
+the opposite happens. The Accent control sets their strength: at 100\% a
+strong step triples the Q and raises by 3 dB, a weak step halves the Q and
+lowers by 3 dB. With high resonance, glides and a few accents the wah
+becomes an acid filter in the style of the TB-303.
+
+\begin{verbatim}
+times       1 1 1 1 2
+positions   10 60~ 25 90~ 15
+accents     > - - . >
+\end{verbatim}
+
+\section{Per-note curve}
+
+With Per-note curve on, at every attack of the input a curve starts that
+moves the peak within the note. At the top the curve is worth the position
+written in the pattern (or the followed note), at the bottom it is as many
+octaves lower as Curve depth says. Curve length says how long the curve
+lasts, from 20 ms to 4 s. When the curve is over the peak stays on the
+last value until the next attack.
+
+The curve is drawn in the box at the bottom: drag the points, a click in
+empty space adds one, a double click removes it, up to 16 points. The
+Start curve button restores the initial one, which rises quickly and then
+falls slowly, like a foot pressing the pedal at every note.
+
+Attacks are found by comparing a fast volume follower with a slow one,
+without latency. Attack sensitivity says by how many dB the volume must
+rise to count as an attack: low values find even light notes, high values
+only clean hits. After an attack at least 40 ms pass before the next one.
+
+\section{Start}
+
+Start decides where the pattern begins, as in all the pattern plugins.
+
+\begin{description}
+\item[Start] off lets the clean sound through, with a short fade. When it
+  is switched on, the pattern restarts from the first step. By drawing the
+  Start automation in Ableton you decide where the wah begins in each
+  section.
+\item[Start quantize] None, 1/16 or 1 bar. Switching on is snapped to the
+  next subdivision, so it starts in time even if the automation line does
+  not fall exactly on the grid. The starting value is 1/16.
+\item[Reference] with \emph{Song} the steps are counted from the start of
+  the song, and switching off and on does not move the grid. With
+  \emph{Start} they are counted from the moment Start is switched on.
+\end{description}
+
+\textbf{Names in Ableton.} The names Ableton shows in the parameter view
+and in automations are at most 14 characters long, so they are not cut.
+Where they do not fit they are shortened, always with the same
+abbreviations in all the plugins: in Wah Attack sensitivity becomes
+Attack sens.
+
+\textbf{Order in Ableton.} Since 0.4 the parameters appear in Ableton in
+the order of the interface, from top to bottom and from left to right:
+Positions, Movement, Pedal, Ratio, Glide, Accent, Closed, Open, Resonance,
+Mix, Volume, Start, Start quantize, Reference, Per-note curve, Curve
+length, Curve depth and Attack sens. Each parameter's identifier is its
+position in the list: 0, 1, 2 and so on, with Bypass at the end. Ableton
+saves automations and mappings with this number, which is why a new
+parameter, in a future version, will always go at the end of the list and
+no parameter will be removed. Automations and mappings made with versions
+before 0.4 have to be redone once. With Configure you still choose which
+parameters to show.
+
+\section{The drawing}
+
+At the top left there is the response of the filter at this moment, with
+the peak marked and its frequency also written as a note. Next to it there
+is where the peak has been over the last 3 seconds, between Closed and
+Open. Under the rows there is the cycle of the pattern: the steps of the
+times, the positions (glides drawn as ramps) and the accents, with the step
+playing outlined.
+
+\section{The presets}
+
+The presets are chosen from the Preset menu at the top right, divided into
+four groups: Basic, Rock, Notes, Microsounds. There are nine, and the
+first, Initial, restores all the starting values, rows and curve.
+
+A preset sets the filter and the rows: Positions, Closed, Open, Resonance,
+Accent, Glide, Ratio, Per-note curve, Curve length, Curve depth, the rows
+of times, positions, notes and accents, and the drawn curve. It does not
+touch Movement, Pedal, Attack sensitivity, Mix, Volume, Start, Start
+quantize and Reference, because they depend on the track and on how you
+play: if you use Wah as a real pedal with an automation, a preset does not
+put it back on the pattern. Every parameter that changes reaches Ableton
+as if you had turned its knob, so Ableton's parameter view shows the new
+values at once.
+
+Constant colour uses Follows the note, which has 10\,ms of latency:
+choosing that preset, or leaving it for another, changes the latency, and
+Ableton realigns the track.
+
+The name of the chosen preset is saved with the project. When you reopen
+the project the preset is not applied again: the saved values and rows
+apply, including those you changed by hand after choosing it, and the
+menu shows the name of the last preset chosen. A project saved before 0.5
+shows the English name of the preset. The presets are not visible to
+Ableton as programs, so Ableton cannot change them on its own. A preset
+you like, even modified, can be saved as an Ableton preset with the
+device's save button.
+
+The levels were checked with Mix at 100\% and Volume at 0\,dB, the
+starting values, and with a guitar, drums, a pure sine and a synthetic
+voice at $-9$\,dBFS peak: no preset goes above $-7.3$\,dBFS. With high
+resonance the peak of the filter is narrow and the average volume drops,
+because only the part of the sound near the peak passes.
+
+Basic has the choppy wah and a slow response suited to the voice. Rock has
+the acid filter in the style of the TB-303, the foot pressing the pedal at
+every note with the curve, and a triplet wah. Notes tunes the peak to a
+written melody or to the played note. Microsounds brings the resonance to
+maximum on high notes: a row of tuned whistles in sixteenths. In the
+middle column there are the times, the positions or notes and the
+accents, and the parameters only when they are not the starting ones. The
+rows the preset does not use, like the notes in a 0--100 preset, stay the
+starting ones.
+
+\subsection{Basic}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{4.8cm}>{\raggedright\arraybackslash}p{6.4cm}}
+Preset & Settings & What it does \\
+\hline
+Initial & times \texttt{2 2 1 1 2}\newline positions \texttt{0 100\textasciitilde{} 40 80}\newline accents \texttt{> - .} & the starting values: closed, a glide up to open, then 40 and 80, with three accents \\
+Eighth chops & times \texttt{2}\newline positions \texttt{0 100}\newline accents \texttt{-} & the classic choppy wah: closed and open on every eighth, without accents \\
+Slow response & times \texttt{4}\newline positions \texttt{20\textasciitilde{} 80\textasciitilde{}}\newline accents \texttt{-}\newline resonance 30 & the pedal glides back and forth on every beat, softly: suited to the voice \\
+\end{longtable}
+
+\subsection{Rock}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{4.8cm}>{\raggedright\arraybackslash}p{6.4cm}}
+Preset & Settings & What it does \\
+\hline
+Acid & times \texttt{1 1 1 1 2}\newline positions \texttt{10 60\textasciitilde{} 25 90\textasciitilde{} 15}\newline accents \texttt{> - - . >}\newline resonance 80, accent 70 & sixteenths with glides and accents on a high resonance: a TB-303 style filter \\
+Foot on every note & times \texttt{4}\newline positions \texttt{80}\newline accents \texttt{-}\newline resonance 50, curve on, 300\,ms, 2 octaves & at every attack the peak rises quickly and then falls slowly, like a foot pressing the pedal at every note \\
+Triplet wah & times \texttt{2t 2t 2t 2}\newline positions \texttt{0 70 30 100}\newline accents \texttt{> - - -}\newline resonance 55 & three triplet eighths and one straight eighth, accented on the first: a wah limping in time \\
+\end{longtable}
+
+\subsection{Notes}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{4.8cm}>{\raggedright\arraybackslash}p{6.4cm}}
+Preset & Settings & What it does \\
+\hline
+Melody over the chord & Notes\newline times \texttt{4}\newline notes \texttt{A3 E4 C5 G4}\newline accents \texttt{-}\newline resonance 85 & the peak tunes to A3, E4, C5 and G4 with high resonance: a melody over any chord \\
+Constant colour & Follows the note, ratio 2\newline times \texttt{4}\newline accents \texttt{-}\newline resonance 60 & the peak follows the played note an octave up: the same colour all along the neck, with 10\,ms of latency \\
+\end{longtable}
+
+\subsection{Microsounds}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{4.8cm}>{\raggedright\arraybackslash}p{6.4cm}}
+Preset & Settings & What it does \\
+\hline
+Sixteenth whistles & Notes\newline times \texttt{1}\newline notes \texttt{E6 B5 G6 D6}\newline accents \texttt{> . . .}\newline resonance 100 & resonance at maximum on high notes changing on every sixteenth: the sound becomes a row of tuned whistles \\
+\end{longtable}
+
+\section{Examples}
+
+\begin{verbatim}
+choppy wah in eighths        times 2      positions 0 100
+slow response, for voice     times 4      positions 20~ 80~   resonance 30
+acid                         times 1 1 1 1 2  positions 10 60~ 25 90~ 15
+                             accents > - - . >   resonance 80, accent 70
+melody over a chord          Notes mode   positions A3 E4 C5 G4
+constant colour on the neck  Follows the note mode, ratio 2, resonance 60
+"foot" on every note         curve on, length 300 ms, depth 2
+\end{verbatim}
+
+\section{Known limits}
+
+\begin{itemize}
+\item The grid of the steps is counted from the start of the song and not
+  from the start of the bar: with time signature changes the pattern does
+  not realign to the bar.
+\item Without quantization, switching Start on is only as precise as the
+  audio block Ableton passes to the plugin.
+\item In \emph{Follows the note} the 10 ms of latency can be heard when
+  playing live through the plugin. On chords recognition takes a single
+  note, or none.
+\item The peak sits between 30 Hz and 45\% of the sample rate.
+\end{itemize}
+
+\end{document}

@@ -1,0 +1,470 @@
+% Manuale di Sines (fino al 7/12/2026 "Seni"), versione interna 0.5. Si compila con:  pdflatex sines.tex  (due volte, per l'indice).
+\documentclass[11pt,a4paper]{article}
+\usepackage{stile}
+\manuale{Sines}{0.5}
+\begin{document}
+\maketitle
+\tableofcontents
+\bigskip
+
+Sines is an additive MIDI instrument. Every note played becomes a group of
+pure sine waves, the sines, which you write in a row of text with their
+volume. The sound comes from the same idea as the sines of Alva Noto and
+Sakamoto: a few pure tones, a slight beating between left and right,
+sharp or very slow attacks, a volume pulse tied to the song. Sines plays
+polyphonically up to 16 voices, or mono with portamento, and keeps all
+sines below 16 kHz, so it produces no aliasing.
+
+\section{The sines of the note}
+
+The Sines by menu chooses how the row is read: Harmonics or Intervals. The
+row is applied with Enter, or by leaving the field.
+
+\subsection{Harmonics}
+
+Each number is a multiple of the frequency of the note: 1 is the note, 2
+the octave above, 3 the fifth above the octave, 5 the major third two
+octaves above. Decimals and fractions are valid too, and give inharmonic
+sines like those of a bell:
+
+\begin{verbatim}
+1 2 3 5          the note, the octave, the twelfth, the seventeenth
+1 2.76 5.4       inharmonic, glassy sines
+1 3/2            the note and the perfect fifth above
+\end{verbatim}
+
+Harmonics go from just above zero up to 64.
+
+\subsection{Intervals}
+
+Each number is a distance in semitones from the note: 0 is the note, 7 the
+fifth, 12 the octave, 19 the octave and fifth, $-12$ the octave below.
+Decimals are for cents, for example 7.02 for the pure perfect fifth.
+Intervals go from $-48$ to $+60$ semitones.
+
+\begin{verbatim}
+0 7 12 19        open chord of fifths
+0 12:-4 24:-12   the note with two octaves dropping in volume
+\end{verbatim}
+
+\subsection{The volume of each sine}
+
+After each number you can write a colon and the volume in dB, from $-60$
+to $+6$: \texttt{3:-12} is the third harmonic at $-12$ dB,
+\texttt{19:-10} is the interval of 19 semitones at $-10$ dB. Without a
+volume the sine is at 0 dB. The plugin adds up the volumes of all the
+sines and, if the sum exceeds that of a single sine, lowers everything in
+proportion. This way adding sines changes the colour, but does not make
+the level jump.
+
+A row contains up to 24 sines. Under the field there is a fixed reminder
+with the syntax, and under that the translation of what the plugin has
+understood, sine by sine, for example \emph{harmonic 2 at $-6$ dB} or
+\emph{+19 semitones (octave and fifth)}. Invalid words are in red, with
+the reason written out. The letters \texttt{t}, \texttt{r}, \texttt{s} and
+\texttt{\textasciitilde} have a precise meaning in the other plugins and
+here are flagged as errors. If the row does not contain even one valid
+sine the previous one stays in use.
+
+\subsection{The 16 kHz limit}
+
+Every sine above 16 kHz is switched off. Between 14.4 and 16 kHz its volume
+drops gradually, so a high note going up does not lose its sines all at
+once. At low sample rates the limit drops to 45\% of the sample rate, but
+from 44.1 kHz up it stays at 16 kHz. In the tests, with high notes and
+sines beyond the limit, what remains above 16 kHz is at $-187$ dB.
+
+\section{The timbre}
+
+\subsection{Inharmonicity}
+
+Widens the intervals between the sines as a stiff piano string does: the
+high sines rise more than the low ones, while the note stays in place.
+With Inharmonicity at 100\% the fifth harmonic of an A at 110 Hz goes to
+667 Hz instead of 550, that is 21\% higher. Between 10 and 30\% the sound
+stays in tune but takes on a metallic colour.
+
+\subsection{Width}
+
+Sines does not use panning. The width comes from detuning the two channels
+slightly: each sine is a little lower on the left and a little higher on
+the right, or the other way round, alternating sine by sine. The knob goes
+from 0 to 3 Hz and is the total distance between the two channels: with
+0.6 Hz an A at 220 Hz sounds at 219.7 Hz on the left and 220.3 Hz on the
+right. On headphones you hear it as a sound that breathes and turns
+slowly, and in mono it becomes a volume beat at the same speed, 0.6 times
+per second. The sub and the harmonics of Almost pure are not detuned and
+stay in the centre.
+
+\subsection{Almost pure}
+
+A low pure sine is hard to hear on small speakers. Almost pure adds to each
+sine its exact second and third harmonic, at most at $-12$ and $-16.5$ dB,
+so the low end can be heard even where the fundamental does not reach. The
+effect is full on sines up to 250 Hz, then it drops and at 1 kHz it
+disappears: high sines stay pure.
+
+\subsection{Attack click}
+
+A very short hit, four samples, at the start of every note. It is a
+broadband impulse, so it is the only thing in the plugin that goes above
+16 kHz on purpose. It gives a sharp articulation, like the hammer of an
+electric piano, and follows velocity.
+
+\section{The envelope}
+
+Each sine has its own envelope, with four times.
+
+\begin{itemize}
+\tightlist
+\item
+  Attack, from 0 to 2000 ms. At zero the sine starts already at maximum,
+  without a ramp: with the attack click at zero and the phase starting
+  from zero the sound does not click.
+\item
+  Decay, from 1 to 5000 ms, is the time to drop to the sustain.
+\item
+  Sustain, from $-60$ dB to 0 dB, is the level while you hold the key. At
+  $-60$ dB the note dies away by itself after the decay, like a bell.
+\item
+  Release, from 3 to 5000 ms, is the time to drop by 60 dB after you let
+  go of the key. With the sustain pedal the release starts when you lift
+  the pedal.
+\end{itemize}
+
+\subsection{Short highs}
+
+In natural sounds the high sines die away before the low ones. Short
+highs shortens decay and release of the sines above the note, the more the
+higher they are. At 50\% the second harmonic lasts half the time and the
+fourth a quarter, at 100\% the second lasts a quarter and the fourth a
+sixteenth. The sines below the note are not shortened.
+
+\section{Sub, voices and volume}
+
+\subsection{Sub}
+
+A pure sine one or two octaves below the note, with its level from $-60$
+to $+6$ dB. The sub has no width and does not receive the harmonics of
+Almost pure: it is a clean foundation, in the centre.
+
+\subsection{Voices and portamento}
+
+With Poly up to 16 notes play together. Beyond the sixteenth the plugin
+removes the oldest note with a 2 ms fade. A note repeated while the
+previous one is still sounding sends the old one into release.
+
+With Mono a single note plays. If you play legato the new note does not
+start again from the top and glides towards the new frequency in the
+Portamento time, from 0 to 2000 ms. The time is the same for a semitone
+and for an octave. When you let go of the most recent note you go back to
+the one you are still holding, as in a monophonic synthesiser.
+
+\subsection{Velocity and volume}
+
+Velocity says how much the force of the key changes the volume: at zero
+all notes sound the same, at 100\% a note played softly is almost silent.
+Volume is the output level, from $-60$ to $+6$ dB.
+
+\section{The pulse}
+
+The pulse makes the volume of the whole instrument beat, tied to the tempo
+of the song. It is written with two rows: the times say how long each step
+lasts, the accents how strong it is.
+
+\subsection{The times row}
+
+The numbers are sixteenths: \texttt{4} is a quarter, \texttt{2} an eighth,
+\texttt{1/2} half a sixteenth. Decimals and fractions are valid. The
+letter \texttt{t} after the number makes it a triplet, that is two thirds
+of the length, and the letter \texttt{s} makes a silent step. The two
+letters can be combined, for example \texttt{2ts}. The row repeats from
+the top forever, with up to 64 steps, and each step goes from an eighth of
+a sixteenth up to 64 sixteenths.
+
+\begin{verbatim}
+4 2 2            a quarter and two eighths: cycle of 8/16
+8 4 4            a half note and two quarters: cycle of one bar
+2 2 1 1 2        limping rhythm of eighths and sixteenths
+1s 3             one silent sixteenth and three full, on every beat
+4t 4t 4t         quarter triplets
+\end{verbatim}
+
+The translation under the row writes the lengths in sixteenths with
+fractions, for example \emph{step 1$\frac{1}{3}$/16} for a triplet
+eighth, or \emph{6$\frac{1}{2}$/16}, and at the end the length of the
+whole cycle.
+
+\subsection{The accents row}
+
+Three signs: \texttt{>} strong, \texttt{-} normal, \texttt{.} weak. The
+accents repeat on their own, so with three times and four accents the
+pattern comes back the same only every twelve steps. With Depth at 18 dB
+the strong step starts from 0 dB, the normal from $-6$ dB, the weak from
+$-12$ dB: in general the normal loses a third of the depth and the weak
+two thirds.
+
+\subsection{Depth and drop}
+
+Depth goes from 0 to 24 dB and is the distance between the loudest point
+and the softest point. At 0 dB the pulse is off. Drop in step says over
+what part of the step the volume falls from that of the accent down to
+the minimum. At 100\% it falls over the whole step, like a plucked string.
+At 30\% it falls at once and stays down, like a gate. At zero it stays on
+the level of the accent, so the pulse becomes a staircase of steps. Silent
+steps always stay at the minimum. Every level change goes through a 1 ms
+ramp, so as not to click.
+
+\section{Start}
+
+Start is an automatable switch. Off, it stops the pulse and leaves the
+volume full, while the notes keep playing. When you switch it on the pulse
+restarts, snapped to the subdivision chosen in Start quantize: None, 1/16
+or 1 bar, with 1/16 as default. The snapping is needed because Ableton's
+automations are not always sample-accurate.
+
+Reference decides where the steps are counted from. With Song, the
+default, the pulse is locked to the position in the song, so the same
+point of the song always gives the same step even after switching off and
+on. With Start the steps restart from the first every time you switch
+Start on, when the transport starts and after a jump of the position, for
+example at every pass of a loop. With the transport stopped the pulse
+continues on its own at the project's BPM.
+
+\section{Drawing}
+
+The first drawing shows the sines of the last note played, or of an A at
+220 Hz until you play something, on a frequency axis from 20 Hz to 20 kHz.
+Each sine is a bar: above the line is the left channel, below the right,
+and the length is the volume, from $-60$ dB up to 0 dB. Blue indicates the
+sines of the row, purple the harmonics of Almost pure, green the sub. The
+red line is the 16 kHz limit, and sines beyond the limit are faded. With a
+high width you see the bars above and below shifted slightly, side by
+side.
+
+The second drawing shows one cycle of the pulse. Each box is a step, as
+wide as it lasts, and as tall as the level of its accent. Silent steps are
+empty boxes. During playback the current step has an orange outline, and
+the label at the top summarises the cycle, the depth and the state of
+Start.
+
+\section{Presets}
+
+The presets are chosen from the Preset menu at the top right and are only
+in the plugin's menu: since 0.4 they are no longer presented to Ableton as
+programs, as in the other plugins, so Ableton cannot change them on its
+own. A preset rewrites the sound controls and the three rows, and every
+parameter that changes reaches Ableton as if you had turned its knob. The
+name of the chosen preset is saved in the project and shown again in the
+menu when you reopen it, but the preset is not applied again: the saved
+values always apply. A project saved before 0.5 shows the English name of
+the preset.
+
+\begin{itemize}
+\tightlist
+\item
+  Initial: harmonics \texttt{1 2:-9 3:-15}, width 0.6 Hz, decay 600 ms,
+  sustain $-6$ dB, pulse off. A neutral starting point.
+\item
+  Low bed 80-250 Hz: intervals \texttt{0 7 12:-4 19:-10}, attack 3 ms,
+  decay 1200 ms, release 900 ms, Almost pure at 40\%, pulse \texttt{4 2 2}
+  with accents \texttt{> . .} and 18 dB of depth. Played between E2 and B2
+  it puts the sines between 82 and 247 Hz and fills the space above the
+  bass with a rhythmic breath.
+\item
+  Sub 52 Hz: harmonics \texttt{1 2:-24}, mono with 40 ms portamento,
+  Almost pure at 60\%, pulse \texttt{8 4 4} with accents
+  \texttt{> - .}, 20 dB of depth and drop at 80\%. G\#1 gives 51.9 Hz,
+  which with a width of 0.3 Hz becomes 51.76 Hz on the left.
+\item
+  Glassy high sines: inharmonic harmonics \texttt{1 2.76:-9 5.4:-15},
+  width 2 Hz, instant attack with click at 30\%, decay 120 ms, sustain at
+  $-60$ dB, release 80 ms, Short highs at 60\%. Between C7 and C8 the two
+  inharmonic sines rise up to 15 kHz and give the glassy colour. Between
+  A8 and F\#9 the inharmonic sines go beyond the limit and only the sine of
+  the note remains, between 7 and 12 kHz.
+\item
+  Rock: harmonics \texttt{1 2:-6 3:-10 4:-16}, click at 60\%, Almost pure
+  at 70\%, sub an octave below at $-6$ dB, decay 250 ms, sustain $-8$ dB.
+  It is made to double a guitar riff one or two octaves above.
+\end{itemize}
+
+\section{Powerful sines in a rock song}
+
+A pure sine has very little energy compared with a distorted guitar, which
+fills almost the whole spectrum between 100 Hz and 5 kHz. To make it heard
+you do not need to turn it up: you need to put it where the guitars are
+not, and give it an attack that stands out.
+
+\subsection{The space above the guitars, 7--12 kHz}
+
+Distorted guitars go through a speaker cone, which cuts almost everything
+above 5 kHz. Above that only the air of the cymbals remains. There a sine
+can be heard very well even at low volume. Use the Glassy high sines
+preset with short notes in eighths between G\#8 and E9, that is between
+6.6 and 10.5 kHz, like a second tuned hi-hat, and keep the width between 1
+and 2 Hz, so the sines open to the sides without covering the voice. In
+the example \texttt{rock\_con\_seni.wav}, compared with
+\texttt{rock\_senza\_seni.wav} at the same gain, the 7--12 kHz band rises
+by 3.7 dB while the 60--250 Hz band changes by 0.2 dB.
+
+\subsection{Low sines and the kick}
+
+The fundamental of the kick usually sits between 50 and 80 Hz, that is
+exactly where a sub at 52 Hz sits. There are three ways to keep them from
+clashing. The first is choosing the note: a sine at 41 Hz, an E1, sits
+below the kick and supports it, one at 98 Hz, a G2, sits above and leaves
+it free. The second is the pulse used as a written side-chain: with the
+times row \texttt{1s 3}, the accents \texttt{>}, the drop at zero and the
+depth at 18 dB, the sine is silent for one sixteenth on every beat, that
+is under every four-on-the-floor kick. The third is a high Almost pure,
+from 50 to 70\%: the low end is heard through the second and third
+harmonic, so the sub itself can be lower.
+
+\subsection{The attack}
+
+Against the guitars a slow sine gets lost, because their attack arrives
+first. For a sine that must cut through the mix keep the attack at zero
+and raise the attack click between 40 and 70\%: the click gives the hit
+and the sine carries the note. For a pad that must not get in the way do
+the opposite: attack between 200 and 800 ms and no click, so the sine
+comes in after the hit of the guitar and fills the gap it leaves.
+
+\subsection{Almost pure}
+
+Low sines disappear on phone speakers, which play almost nothing below
+150 Hz. Almost pure solves the problem without dirtying the sound: a G\#1
+at 52 Hz with Almost pure at 100\% also has 104 Hz at $-12$ dB and 156 Hz
+at $-16.5$ dB, which the phone plays and which the ear links to the
+fundamental. Above 1 kHz it adds nothing, so the glassy highs stay pure.
+
+\subsection{The width}
+
+The guitars of a rock song are often doubled, one hard left and one hard
+right. A sine with 0.3--1 Hz of width fills the space between the two in a
+moving way, without panning, and in mono stays whole: it loses the
+movement in space and turns it into a slight beat. On low sines keep the
+width below 0.5 Hz, because a slow beat in the bass is heard as a volume
+that comes and goes. The sub always stays in the centre.
+
+\section{Examples}
+
+\begin{verbatim}
+harmonics  1 2:-12 3:-18        attack 0, decay 2000 ms, sustain -60 dB
+\end{verbatim}
+
+An electric piano of sines only: the note dies away by itself like a short
+bell.
+
+\begin{verbatim}
+intervals  0 12:-6 19:-12 24:-18    attack 600 ms, width 1 Hz
+times  6 6 4    accents  > . -      depth 12 dB, drop 100%
+\end{verbatim}
+
+A pad of octaves and fifths breathing over a limping bar of 3+3+2
+eighths.
+
+\begin{verbatim}
+harmonics  1 2.76:-9 5.4:-15    times  1 1 1 1s    accents  > . . .
+\end{verbatim}
+
+Glassy sines in sixteenths, with a silent step every four.
+
+\section{Versions}
+
+In Ableton the plugin is called just ``Sines'', with no number, in the
+manufacturer folder Gianluca Mastrantonio. Name, files
+(\texttt{Sines.vst3} and \texttt{Sines.component}) and code
+(\texttt{Sngm}) stay fixed: every build replaces the installed one and all
+projects use the latest. This manual describes internal version 0.5, which
+is shown in small type in the interface together with the build date. The
+builds, with version, date and sources, are in
+\texttt{vst/compilati/Sines/} (those up to 0.4 in
+\texttt{vst/compilati/Seni/}): to go back to one of them, copy its
+\texttt{.vst3} and \texttt{.component} into the Mac's plugin folders.
+
+Compared with 0.4, version 0.5 is in English. The plugin, which used to be
+called ``Seni'', is now called ``Sines'', and the whole interface is in
+English: labels, menus, parameter names in Ableton, presets, reminders,
+live translation and drawings. The code \texttt{Sngm} does not change, so
+Ableton recognises it as the same plugin: projects saved with ``Seni''
+open with Sines and sound the same. Identifiers, order and meaning of the
+parameters do not change, nor does the sound. The name of a preset saved
+in Italian is shown with its English name. Decimals are written with a
+point. Before installing 0.5, remove the old \texttt{Seni.vst3} and
+\texttt{Seni.component} with \texttt{vst/togli\_vecchi.sh}.
+
+Compared with 0.3, version 0.4 removes the presets from the programs
+presented to Ableton: they are only in the plugin's menu, as in the other
+plugins, and the Program parameter disappears from Ableton. The other
+parameters, their identifiers and the sound do not change: states saved
+with 0.3 give the same output sample by sample, and the preset chosen with
+0.3 is shown again in the menu.
+
+Compared with 0.2, version 0.3 changes the order of the parameters in
+Ableton, which is now that of the interface (see Order in Ableton), and
+the names, which stay within 14 characters with the abbreviations common
+to the other plugins. Each parameter's identifier is its position in the
+list, so automations and mappings made in Ableton with earlier versions
+have to be redone once, while the values saved in the project load as
+before. In addition, at the end of the chain there is the safety limiter
+common to all the plugins, with instant attack, 100\,ms release and
+threshold at $-1$\,dBFS: the output never goes above 0\,dBFS. Below
+$-1$\,dBFS the limiter does not work and the sound is identical to 0.2
+sample by sample.
+
+Version 0.2, compared with 0.1, only changed the name in Ableton, now
+without a number, and the code.
+
+\textbf{Names in Ableton.} The names Ableton shows in the parameter view
+and in automations are at most 14 characters long, so they are not cut.
+Where they do not fit they are shortened, always with the same
+abbreviations in all the plugins: in Sines Velocity sensitivity becomes
+Vel.\ sens.\ and Drop in step becomes Step drop.
+
+\textbf{Order in Ableton.} Since 0.3 the parameters appear in Ableton in
+the order of the interface, from top to bottom and from left to right:
+Sines, Inharmonicity, Width, Almost pure, Attack click, Attack, Decay,
+Sustain, Release, Sub, Sub level, Short highs, Vel.\ sens., Voices,
+Portamento, Volume, Pulse depth, Step drop, Start, Start quantize and
+Reference. Each parameter's identifier is its position in the list: 0, 1,
+2 and so on, with Bypass at the end (the Program parameter is gone since
+0.4). Ableton saves automations and mappings with this number, which is
+why a new parameter, in a future version, will always go at the end of the
+list and no parameter will be removed. Automations and mappings made with
+versions before 0.3 have to be redone once. With Configure you still
+choose which parameters to show.
+
+\section{Known limits}
+
+\begin{itemize}
+\tightlist
+\item
+  The sines row, Inharmonicity, Almost pure, Short highs and the sub apply
+  from the next note: notes already sounding keep their sines. Width,
+  envelope times, volume and pulse change at once.
+\item
+  The plugin reads notes, velocity, sustain pedal and the all-notes-off
+  command. Pitch bend, modulation and aftertouch have no effect.
+\item
+  The pulse acts on the whole output together, not note by note.
+\item
+  The pulse is counted from the start of the song, not from the start of
+  the bar: with a time signature change the steps stay regular but do not
+  restart on the new bar.
+\item
+  Without quantization, switching Start on has the precision of the audio
+  block.
+\item
+  The pulse drawing shows the accents of the first cycle. If the accents
+  have a different number of signs from the times, in the following cycles
+  they fall on different steps.
+\item
+  In mono, during a legato phrase, the harmonics of Almost pure stay those
+  calculated for the first note of the phrase.
+\item
+  With 24 sines per note and 16 voices the plugin uses about a third of a
+  core of our test computer, with four sines about a tenth.
+\end{itemize}
+
+\end{document}

@@ -1,0 +1,484 @@
+% Manuale di Accents (fino al 7/12/2026 "Accenti"), versione interna 0.5. Si compila con:  pdflatex accents.tex  (due volte, per l'indice).
+\documentclass[11pt,a4paper]{article}
+\usepackage{stile}
+\usepackage{amsmath}
+\newunicodechar{½}{\ensuremath{\tfrac{1}{2}}}
+\newunicodechar{⅓}{\ensuremath{\tfrac{1}{3}}}
+\newunicodechar{⅔}{\ensuremath{\tfrac{2}{3}}}
+\manuale{Accents}{0.5}
+\begin{document}
+\maketitle
+\tableofcontents
+\bigskip
+
+Accents is a pattern transient shaper. It detects every hit coming in and
+gives it an accent taken from a pattern in time with the song: strong,
+weak or normal. A strong hit comes out with a louder attack, a weak hit
+with a softer attack and a shorter tail, a normal hit passes as it is.
+This way a part played all the same, like a sixteenth hi-hat or a rhythm
+guitar, takes on the dynamics and the groove you write.
+
+The pattern is made of two rows of text that repeat on their own: the
+times and the accents. Latency is zero. With Precision on the plugin
+looks 2 ms ahead and the latency becomes 2 ms.
+
+\section{Versions}
+
+In Ableton the plugin is called just ``Accents'', with no number, in the
+manufacturer folder Gianluca Mastrantonio. Name, files
+(\texttt{Accents.vst3} and \texttt{Accents.component}) and code
+(\texttt{Acgm}) stay fixed: every build replaces the installed one and
+all projects use the latest. This manual describes internal version 0.5,
+which is shown in small type in the interface together with the build
+date.
+
+Compared with 0.4, version 0.5 is in English. The plugin, which used to
+be called ``Accenti'', is now called ``Accents'', and the whole interface
+is in English: labels, menus, parameter names in Ableton, presets,
+reminders and translations. The code \texttt{Acgm} does not change, so
+Ableton recognises it as the same plugin: projects saved with
+``Accenti'' open with Accents and sound the same. Identifiers, order and
+meaning of the parameters do not change, nor does the sound. The name of
+a preset saved in Italian is shown with its English name. Decimals are
+written with a point. Before installing 0.5, remove the old
+\texttt{Accenti.vst3} and \texttt{Accenti.component} with
+\texttt{vst/togli\_vecchi.sh}.
+
+Compared with 0.3, version 0.4 adds at the end of the chain the safety
+limiter shared by all the plugins, with instant attack, 100\,ms release
+and threshold at $-1$\,dBFS: the output never goes above 0\,dBFS. Below
+$-1$\,dBFS the limiter does not work and the sound is identical to 0.3
+sample by sample. Parameters and identifiers do not change.
+
+Compared with 0.2, version 0.3 changes these things. With the same
+settings the sound is identical to 0.2, and a project saved with 0.2
+opens and sounds the same.
+
+\begin{itemize}
+\item Thirty presets in six groups, in the plugin's Preset menu (section
+  The presets). Ableton does not see them as programs and cannot change
+  them on its own.
+\item The parameter names Ableton sees are at most 14 characters long, so
+  they are not cut (section Parameters in Ableton).
+\item Each parameter's identifier is its position in the list, so Ableton
+  shows the parameters in the order of the interface. Automations and
+  mappings made in Ableton on the 0.2 parameters no longer find their
+  parameter and have to be redone.
+\end{itemize}
+
+Compared with 0.1, version 0.2 only changes the name in Ableton, now
+without a number, and the code. The builds, with version, date and
+sources, are in \texttt{vst/compilati/Accents/} (those up to 0.4 in
+\texttt{vst/compilati/Accenti/}): to go back to one of them, copy its
+\texttt{.vst3} and \texttt{.component} into the Mac's plugin folders.
+
+\section{How it works}
+
+\subsection{Hit detection}
+
+The plugin listens to the incoming sound through a 1 kHz high-pass filter
+with a slope of 12 dB per octave. The filter keeps it from being masked
+by low tails: the tail of a kick or of a bass note stays underneath, the
+hit arriving on top shows clearly. Two level followers run on the
+filtered sound. The fast one rises in 0.1 ms and falls in 15 ms. The slow
+one follows the fast one: it rises in 12 ms and falls in 15 ms. When the
+fast one exceeds the slow one by the Threshold, it is a hit.
+
+After a hit, detection rearms when the fast follower comes back close to
+the slow one, below half the Threshold. At least 30 ms pass between two
+hits. Below about $-70$ dBFS, measured on the filtered sound, nothing is
+detected.
+
+In tests on equal sixteenths at 120 bpm the plugin detects all hits, with
+the Threshold at 3, 4.5 and 6 dB: a hi-hat over kick and snare tails, a
+bass, a guitar with overlapping strums. The hit is detected within half a
+millisecond of its start. On a held note with vibrato, on steady noise
+and on a held bass at 41 Hz there are no false hits.
+
+Hits are detected only when the pattern is on. With Start off nothing is
+detected.
+
+\subsection{Which accent a hit takes}
+
+A hit takes the accent of the time step it falls in. A hit arriving just
+before the start of a step counts for that step: up to 30 ms before, and
+at most a quarter of the length of the step. This is for hits played a
+little early, which would otherwise take the accent of the previous step.
+
+A hit falling in an \texttt{s} step does not sound, because that step is
+muted.
+
+\subsection{The shape of each hit}
+
+Each accent has three values: attack, tail and length. The plugin does
+not change the sound, it only changes its volume over time, hit by hit.
+
+\begin{description}
+\item[attack] the gain of the start of the hit, for the Attack time. The
+  gain reaches the attack value in half a millisecond.
+\item[tail] the gain of the rest of the hit. The transition from attack
+  to tail lasts half the Attack time, between 1 and 10 ms.
+\item[length] closes the hit that long after its start, with a 5 ms fade.
+  With \emph{free} the hit stays whole until the next hit.
+\end{description}
+
+The gain of a hit applies until the next hit. Before the first hit the
+sound passes as it is.
+
+In tests on synthetic hits the measured gains are the written ones: an
+attack of $+6$ dB comes out at $+6.000$ dB, an attack of $-6$ dB with
+the tail at $-3$ dB comes out at $-6.000$ and $-3.000$ dB. With a length
+of 40 ms the hit ends 45 ms after its start, that is 40 ms plus the
+fade.
+
+\subsection{Precision}
+
+Without Precision the plugin notices the hit when it has already
+started, after a few samples. The gain starts from there, so the first
+bit of the hit comes out as it was. On an attack of $+6$ dB the first
+millisecond comes out at $+5.6$ dB.
+
+With Precision on the sound comes out 2 ms late. The plugin sees the hit
+before letting it out and starts changing the gain 1 ms before the start
+of the hit. The attack is caught from the first sample: the first
+millisecond comes out at $+6.00$ dB. The 2 ms latency is reported to the
+host, which compensates for it. Ableton compensates on its own, so the
+sound stays in time with the other tracks.
+
+The latency is reported only when Precision is on. The change reaches the
+host within a tenth of a second. Inside the plugin the switch from zero
+latency to 2 ms, and back, is a 5 ms crossfade with no jumps.
+
+\subsection{Muted steps}
+
+In an \texttt{s} step the sound is muted. It fades out within 3 ms of the
+start of the step and comes back in the 3 ms before the next step. This
+way the hit opening the next step stays whole, from its first sample. In
+tests the muted step is at zero between the two fades and the played step
+is identical to the original.
+
+\section{The controls}
+
+\subsection{The accent table}
+
+At the top there are three rows, one per accent: \texttt{>} strong,
+\texttt{.} weak, \texttt{-} normal. Each row has its three values.
+
+\begin{description}
+\item[Attack] from $-24$ to $+24$ dB. Starting value $+6$ dB for strong,
+  $-6$ dB for weak, 0 dB for normal.
+\item[Tail] from $-24$ to $+24$ dB. Starting value 0 dB for strong, $-3$
+  dB for weak, 0 dB for normal.
+\item[Length] from free to 2 s. Starting value free for all three.
+\end{description}
+
+With the starting values normal changes nothing: a pattern made only of
+\texttt{-} lets the sound through unchanged.
+
+\subsection{The other controls}
+
+\begin{description}
+\item[Threshold] how much the sound must rise suddenly to count as a hit,
+  from 1 to 12 dB, starting value 4.5 dB. Lower also catches weak hits
+  and legato notes. Higher catches only clean hits.
+\item[Attack time] how long the attack of each hit lasts, from 1 to 100
+  ms, starting value 15 ms. Short works only on the snap, long also takes
+  in the body of the hit.
+\item[Precision] off at the start. On, the plugin looks 2 ms ahead and
+  catches the attack from the first sample, with 2 ms of latency.
+\item[Mix] how much of the processed sound comes out, from 0 to 100\%,
+  starting value 100\%. At 0\% the dry signal comes out.
+\item[Volume] the output volume, from $-24$ to $+12$ dB, starting value 0
+  dB. It applies with Start off too.
+\end{description}
+
+\subsection{Parameters in Ableton}
+
+\textbf{Preset}, at the top in the middle: Initial restores all the
+starting values, the others are described in the section The presets. A
+preset changes the accent table, the attack time and the two rows, and
+leaves Threshold, Precision, Mix, Volume and Start as they are. The name
+of the chosen preset is saved with the project.
+
+\textbf{Names in Ableton.} Since 0.3 the names Ableton shows in the
+parameter view and in automations are at most 14 characters long, so they
+are not cut. In front there is the name of the row: Strong attack, Strong
+tail, Weak length and so on. Where they do not fit they are shortened,
+always with the same abbreviations in all the plugins.
+
+\textbf{Order in Ableton.} Since 0.3 the parameters appear in Ableton in
+the order of the interface, from left to right and from top to bottom:
+first the table, row by row (strong, weak, normal, each with attack, tail
+and length), then the two columns on the right (Threshold, Attack time,
+Precision, Mix, Volume), then Start, Start quantize and Reference. Each
+parameter's identifier is its position in the list: 0, 1, 2 and so on,
+with Bypass at the end. Ableton saves automations and mappings with this
+number, which is why a new parameter, in a future version, will always go
+at the end of the list and no parameter will be removed. With Configure
+you still choose which parameters to show.
+
+\section{The rows}
+
+There are two rows: times and accents. Each row repeats on its own, so if
+they have different lengths they drift against each other and the full
+combination repeats only after many steps. Under each row there is a
+fixed reminder of the symbols valid there, and below that the
+translation of what the plugin has understood, item by item. Invalid
+items are written in red with the reason, and are ignored until you fix
+them. A symbol in the wrong row says so: a \texttt{>} in the times
+explains that accents go in the accents row, a number in the accents
+explains that numbers go in the times row.
+
+\subsection{Times}
+
+When the accent changes, in sixteenths, with the notation shared by all
+the plugins.
+
+\begin{description}
+\item[numbers] sixteenths: \texttt{4} is a beat in 4/4, \texttt{2} an
+  eighth, \texttt{1} a sixteenth;
+\item[fractions] \texttt{1/2} is a thirty-second;
+\item[\texttt{t}] triplet: \texttt{2t} is two sixteenths as a triplet,
+  that is $1\tfrac{1}{3}$ of a sixteenth;
+\item[\texttt{s}] muted step: no sound comes out for that step. A muted
+  step uses no accent from the accents row.
+\end{description}
+
+\begin{verbatim}
+1                every sixteenth is a step
+2                every eighth is a step
+2 2 2 1s 1       three eighths, a one-sixteenth hole, a sixteenth
+3 3 2            the 3, 3, 2 cycle in sixteenths
+\end{verbatim}
+
+The summary line writes the length of the cycle with an explicit unit,
+for example "cycle 8/16" or "cycle 6½/16" if there are fractions.
+
+\subsection{Accents}
+
+One symbol per step. The symbols can be separated by spaces or written
+joined: \texttt{> . - .} and \texttt{>.-.} are the same row.
+
+\begin{description}
+\item[\texttt{>}] strong;
+\item[\texttt{.}] weak;
+\item[\texttt{-}] normal, with the starting values the sound passes as it
+  is.
+\end{description}
+
+\begin{verbatim}
+> . - .          strong, weak, normal, weak
+>..>..>.         the 3, 3, 2 on the sixteenths
+>.-              three accents against a times row of four
+\end{verbatim}
+
+An example of drift: with times \texttt{1} and accents \texttt{>.-}
+every sixteenth is a step and the accents repeat every three sixteenths.
+The strong one falls on 1, 4, 7, 10 and so on, and the next bar starts
+from a different point. The two rows line up again after three time
+cycles, but against the bar the figure repeats only every three bars.
+
+\section{Start}
+
+Start decides where the pattern begins, as in all the pattern plugins.
+
+\begin{description}
+\item[Start] off lets the dry sound through, with only the Volume. The
+  gain of the current hit returns to 0 dB in 5 ms, with no jumps. With
+  Precision on the sound stays 2 ms late, so the reported latency stays
+  correct. By drawing the Start automation in Ableton you decide where the
+  accents come in in each section.
+\item[Start quantize] none, 1/16 or 1 bar. Switching on is snapped to the
+  next subdivision, so it starts in time even if the automation line does
+  not fall exactly on the grid. The starting value is 1/16.
+\item[Reference] with \emph{Song} the steps are counted from the start of
+  the song, and switching off and on again does not move the grid: when
+  switched on, it enters the step the song is playing. With \emph{Start}
+  the first step begins at the moment Start is switched on. The starting
+  value is Song.
+\end{description}
+
+When the transport is stopped the pattern keeps running on an internal
+clock, at the song's tempo, so you can try the sound without starting
+Ableton.
+
+\section{The drawing}
+
+At the top in the middle there are the accents on the time steps. Each
+row is at least one bar long: short cycles repeat on the same row, and a
+vertical line closes each time cycle. When the two rows drift for a long
+time there are up to three rows, one below the other. Strong is orange,
+weak blue, normal grey, \texttt{s} steps are outlined in red. The step
+that is playing is outlined, with a tick moving inside the step.
+
+Below there are the last 2 seconds of sound: the input in solid grey and
+the output with the orange line on top. Each detected hit has a vertical
+line with the symbol of the accent it took. You see at once if a hit was
+not detected, and how much each hit went up or down.
+
+At the bottom there is the cycle of the pattern: the time steps, as wide
+as they last, and the accents, with the step that is playing outlined.
+The caption says after how many time cycles the two rows line up again.
+
+\section{The presets}
+
+The presets are chosen from the Preset menu at the top, divided into six
+groups: Basic, Drums, Gates and cuts, Polyrhythms, Glitch, Guitar. There
+are thirty.
+
+A preset sets the accent table (attack, tail and length of the three
+symbols), the attack time and the two rows of times and accents. It does
+not touch Threshold, Precision, Mix, Volume, Start, Start quantize and
+Reference, because they depend on the incoming sound and on how you use
+the plugin in the track. Every parameter that changes reaches Ableton as
+if you had turned its knob: Ableton's parameter view shows the new values
+at once.
+
+The name of the chosen preset is saved with the project. When you reopen
+the project the preset is not applied again: the saved values apply,
+including those you changed by hand after choosing it. The menu shows the
+name of the last preset chosen even if you then changed something. A
+project saved before 0.5 shows the English name of the preset. The
+presets are not visible to Ableton as programs, so Ableton cannot change
+them on its own. A preset you like, even modified, can be saved as an
+Ableton preset with the device's save button.
+
+The levels are set like this: with an input at $-9$\,dBFS peak, drums
+with guitar or a guitar alone, no preset goes above $-3$\,dBFS. The
+presets raise the attack of the hits by at most 6\,dB, so with an input
+louder than $-7$\,dBFS the peak can reach the safety limiter, which since
+0.4 stops it at 0\,dBFS: if you hear it working, lower the Volume. The
+Glitch presets and those with closed tails sound quieter than the
+original, because they remove much of the sound.
+
+The Threshold stays the one you chose: if a preset seems to do nothing on
+a soft track, lower it and check in the drawing that every hit has its
+line. With short lengths, as in the groups Gates and cuts and Glitch, it
+is worth switching Precision on (section Known limits).
+
+For songs with drums and guitars: the Drums and Polyrhythms groups move
+the accents of a part played all the same, like a sixteenth hi-hat; Gates
+and cuts and Glitch cut it in time and leave only its hits, in the manner
+of Alva Noto; Guitar works on a strummed rhythm part.
+
+\subsection{Basic}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{5.9cm}}
+Preset & Times & Accents & What it does \\
+\hline
+Initial & \texttt{2} & \texttt{\textgreater{} . - .} & the plugin's starting values \\
+One stands out & \texttt{4} & \texttt{\textgreater{} - - -} & the first beat of the bar pushes, the others stay as they are \\
+Two and four & \texttt{4} & \texttt{- \textgreater{} - \textgreater{}} & second and fourth beats forward, like a pushing snare \\
+Offbeat & \texttt{2} & \texttt{. \textgreater{}} & the offbeat eighths push, the downbeat ones pull back \\
+Soft & \texttt{4} & \texttt{-} & all attacks softened and the tail a little more present, no pattern \\
+\end{longtable}
+
+\subsection{Drums}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{5.9cm}}
+Preset & Times & Accents & What it does \\
+\hline
+Open and closed hi-hat & \texttt{2} & \texttt{\textgreater{} .} & alternating eighths: one long and open, one closed after 60 ms \\
+Dry hits & \texttt{2} & \texttt{\textgreater{}} & attack forward and room turned off: every hit becomes dry \\
+Squashed drums & \texttt{2} & \texttt{- \textgreater{}} & attacks lowered and tails raised, stronger on the offbeat: the drums pump \\
+Tresillo & \texttt{3 3 2} & \texttt{\textgreater{} - -} & accents on 3, 3 and 2 sixteenths, the rhythm that breaks the bar in three \\
+Rising rolls & \texttt{1} & \texttt{- - - - - - - - - - - - . . . \textgreater{}} & low sixteenths for three beats of the bar, then the last hits grow \\
+\end{longtable}
+
+\subsection{Gates and cuts}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{5.9cm}}
+Preset & Times & Accents & What it does \\
+\hline
+Sixteenth gate & \texttt{1} & \texttt{\textgreater{} . . .} & every hit closed after 40 or 60 ms, the fourth a little longer \\
+Triplet cuts & \texttt{2t} & \texttt{\textgreater{} . .} & triplet eighths: the first hit stays full, the other two closed after 30 ms \\
+Offbeat hole & \texttt{2 2 2 2s} & \texttt{\textgreater{} - -} & the last eighth of every half bar is silent \\
+Sixteenth tremolo & \texttt{1 1s} & \texttt{-} & one sixteenth plays and one doesn't: square tremolo in time \\
+Silent half bar & \texttt{8 4 4s} & \texttt{\textgreater{} -} & the first half bar passes whole, then an accented beat and a silent beat \\
+\end{longtable}
+
+\subsection{Polyrhythms}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{5.9cm}}
+Preset & Times & Accents & What it does \\
+\hline
+Three against four & \texttt{3} & \texttt{\textgreater{} . -} & three-sixteenth steps turning against the bar, the weak one closed after 50 ms \\
+Five accents & \texttt{2} & \texttt{\textgreater{} . . - .} & five accents on the eighths: the strong one, with raised tail, lands in a different place each time \\
+Seven sixteenths & \texttt{2 2 3} & \texttt{\textgreater{} - . -} & seven-sixteenth times and four accents drifting apart, the normal ones closed after 120 ms \\
+Clave & \texttt{3 3 4 2 4} & \texttt{\textgreater{} - - \textgreater{} -} & the 3-2 clave over the rhythm: two strong long hits, three hits closed after 80 ms \\
+Triplets and eighth & \texttt{2t 2t 2t 2} & \texttt{\textgreater{} . -} & three triplet eighths and one eighth, with three rotating accents \\
+\end{longtable}
+
+\subsection{Glitch}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{5.9cm}}
+Preset & Times & Accents & What it does \\
+\hline
+Dry clicks & \texttt{1} & \texttt{\textgreater{}} & only the attack click of each hit remains, closed after 12 ms \\
+Micro cuts & \texttt{1/2 1/2 1 2s} & \texttt{\textgreater{} . -} & half sixteenths, hits closed after 8 or 30 ms and one silent step \\
+Eighth pulses & \texttt{2} & \texttt{\textgreater{} -} & every hit reduced to a pulse with a little body: 60 ms on the downbeat, 25 ms on the offbeat \\
+Vanished attacks & \texttt{4} & \texttt{-} & the attack disappears and the body of the sound remains, swelling as if reversed \\
+Broken glitch & \texttt{1 1s 1 1 1s 1s 1 1} & \texttt{\textgreater{} - . \textgreater{}} & sixteenths with irregular holes and short closed tails \\
+\end{longtable}
+
+\subsection{Guitar}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{5.9cm}}
+Preset & Times & Accents & What it does \\
+\hline
+Forward strum & \texttt{2} & \texttt{\textgreater{} -} & downbeat strums harder and longer, offbeat ones softer and closed after 150 ms \\
+Palm mute & \texttt{2} & \texttt{-} & every strum closed after 90 ms, like with the palm on the strings \\
+Staccato arpeggio & \texttt{1} & \texttt{\textgreater{} - . -} & staccato arpeggio notes: 120, 90 and 60 ms depending on the accent \\
+Long chords & \texttt{4} & \texttt{-} & slightly softer attack and raised tail: chords ring longer \\
+Jerks & \texttt{4 2 2} & \texttt{\textgreater{} . .} & a strong long beat, then two weak eighths closed after 80 ms \\
+\end{longtable}
+
+\section{Examples}
+
+The audio examples of this version were made with these values, with the
+original next to them and the same gain for the original and its
+versions. The drums, guitar and bass are synthetic, at 100 bpm, with all
+hits equal.
+
+\begin{verbatim}
+starting values         times 2, accents > . - .
+3, 3, 2 on sixteenths   times 1, accents >..>..>.
+                        strong +8 dB and tail +2, weak -9 and tail -6
+three against four      times 1, accents >.-
+                        strong +7, weak -10 and tail -6
+short tails             times 1, accents > . - .
+                        weak tail -6 and length 40 ms,
+                        normal length 70 ms
+holes                   times 2 2 2 1s 1, accents > . -
+muted guitar            times 1, accents >..>..>.
+                        weak -8, tail -9, length 60 ms
+offbeat guitar          times 2, accents . >
+staccato bass           times 1, accents >.-.
+                        weak tail -6 and length 50 ms
+\end{verbatim}
+
+\section{Known limits}
+
+\begin{itemize}
+\item Detection listens above 1 kHz. A hit without highs, like a very soft
+  bass note without finger noise, may be detected late or not at all. In
+  that case lower the Threshold and look at the drawing: every detected
+  hit has its line.
+\item Without Precision the first bit of each hit comes out as it was, for
+  less than a millisecond. With a length set, the next hit starts from the
+  silence left by the closing, so without Precision its start is slightly
+  softened. With a length it is worth switching Precision on.
+\item Two hits less than 30 ms apart count as one, the first.
+\item A hit more than 30 ms early takes the accent of the previous step.
+\item The reported latency changes when Precision is switched on or off.
+  Some hosts stop the audio for a moment to realign.
+\item The step grid is counted from the start of the song and not from
+  the start of the bar: with time signature changes the pattern does not
+  realign to the bar.
+\item Without quantization, switching Start on is only as precise as the
+  audio block Ableton passes to the plugin.
+\item A raised attack on an already loud hit can reach the safety
+  limiter, which stops it at 0\,dBFS but squashes the hit. In that case
+  lower the Volume.
+\item The presets are only in the plugin's Preset menu: Ableton does not
+  show them in its list. To find a sound again in Ableton's browser, save
+  it as an Ableton preset.
+\item A parameter added in a future version will appear at the end of
+  Ableton's parameter view, not next to the controls of its row.
+\end{itemize}
+
+\end{document}

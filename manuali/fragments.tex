@@ -1,0 +1,624 @@
+% Manuale di Fragments (fino al 7/12/2026 "Frammenti"), versione interna 0.6. Si compila con:  pdflatex fragments.tex  (due volte, per l'indice).
+\documentclass[11pt,a4paper]{article}
+\usepackage{stile}
+\usepackage{tikz}
+\newunicodechar{⅓}{\ensuremath{{}^{1}\!/{}_{3}}}
+\manuale{Fragments}{0.6}
+\begin{document}
+\maketitle
+\tableofcontents
+\bigskip
+
+Fragments is a MIDI instrument that cuts a sound into pieces, the slices,
+and puts each piece on a key. It is designed for the voice: syllables,
+breaths, held vowels. Each slice can be read forward or backward,
+transposed even while keeping the voice, that is without the cartoon
+effect, and a portion of it, the loop, can repeat for a length written in
+sixteenths, tied to the song's tempo, or as long as you hold the key.
+There are at most 64 slices, they can overlap and they play
+polyphonically.
+
+Everything is in a single window. At the top there is the waveform with
+the slices drawn as bars, below there is a table with one row per slice.
+Every value of the table is an exact number you can write. The Preset
+menu, at the top next to the title, changes the way all slices play in
+one go, or splits the sound into new slices.
+
+\section{Loading a sound}
+
+Drag a file onto the plugin window, from the Finder or from Ableton's
+browser, if Ableton allows it. Alternatively press \textbf{load} and
+choose the file. The plugin reads wav, aiff, flac and mp3. It also reads
+ogg and, on the Mac, m4a and caf, but we have not tested these formats.
+
+The sound can last at most 10 minutes. Of a file with more than two
+channels the plugin keeps the first two. A mono file sounds the same on
+both sides. Loading a sound empties the table; the \textbf{undo} button
+brings back the previous sound and table.
+
+A copy of the sound stays inside the Ableton project, so the project
+reopens the same even if the original file is moved or deleted. The copy
+is 24-bit flac, lossless: it weighs a little over half of a 24-bit wav,
+less if the sound has many pauses. One stereo minute at 44.1 kHz weighs
+about 9 MB. On loading the samples are brought to 24 bits, so the
+reopened project sounds identical sample by sample. The difference from a
+32-bit file is below $-140$ dB.
+
+An mp3 file contains at the start a short silence added by the encoder,
+usually 25 ms. The plugin keeps it, so the slices of an mp3 fall a few
+milliseconds after those of the same sound in wav.
+
+\section{The window}
+
+\subsection{The waveform}
+
+Each slice is a violet bar above the waveform, with the row number and
+the key. Bars of overlapping slices sit on different lines, one below the
+other. The selected slice is orange and its area is highlighted on the
+waveform too. A ◀ triangle at the start of the bar marks a slice read
+backward. A green line under the bar marks the loop. While you play,
+white lines show where the voices are reading.
+
+The mouse wheel zooms around the pointer. Shift with the wheel, or
+horizontal trackpad scrolling, moves the view.
+
+\subsection{The table}
+
+The table has one row per slice, always in key order. In the starting
+window ten rows are visible; the others scroll. Widening the window shows
+more rows. A double-click on a cell opens it for writing; Enter confirms,
+Esc cancels. The columns direction, repeats and retrigger are menus, the
+voice column is a checkbox.
+
+Selecting a row also selects its bar, and the waveform moves to show it.
+A click on a bar selects its row and scrolls the table to it. With Cmd,
+Ctrl or Shift the click adds to or removes from the selection, both in
+the table and on the bars.
+
+An invalid value stays written in the cell, in red, and the slice's value
+does not change. The status line under the table explains the reason, for
+example \emph{row 4: 'E9': note outside the MIDI keyboard}. When you fix
+the cell the red goes away. Under the status line there is a fixed
+reminder with the syntax of all the columns.
+
+\section{Creating slices}
+
+There are three ways, and they can be mixed.
+
+\textbf{Automatic proposal.} The \textbf{propose slices} button looks for
+the attacks and pitch changes of the sound and creates a slice for each,
+on the keys from C3 up. An attack is the start of a sound after a pause,
+or a strong rise after a dip. A voiced consonant like l, m or n opening
+the vowel stays in the same slice as the vowel. A pitch change is a new
+note sung legato, without a pause. The \textbf{sensitivity} goes from 0
+to 100\%: the higher, the more slices it finds. At 50\% an attack must
+rise by 8 dB and a pitch change must exceed 1.9 semitones; at 100\% 4 dB
+and 0.7 semitones are enough. Within the same sound two cuts are at least
+80 ms apart. The proposal replaces the table; \textbf{undo} brings back
+the previous one.
+
+On the synthetic voice of the tests, six syllables with one legato, the
+proposal at 50\% finds all seven starts, with a maximum error of 14 ms.
+
+\textbf{On the waveform.} A double-click on an empty spot creates a 500
+ms slice starting there, on the key after the highest in use. The
+\textbf{add} button does the same starting from the end of the selected
+slice, or from the start of the sound if none is selected. The edges of a
+bar are dragged with the mouse: the pointer changes shape when you are
+over an edge. The slice changes when you release the button.
+
+\textbf{In the table.} Write start and end in milliseconds.
+
+In all three cases the edges are snapped to the nearest zero crossing,
+within 5 ms, so a slice does not start or end with a jump. The value
+written in the table is the snapped one, so it can differ by a few tenths
+from what you wrote.
+
+\textbf{Delete selected}, or the Delete key in the table, removes the
+selected slices. \textbf{Undo} has a single step and applies to loading,
+proposing, adding and deleting. Changes to single cells are not undone:
+you write the value again.
+
+\section{The columns}
+
+\begin{longtable}{@{}>{\bfseries\raggedright\arraybackslash}p{2.6cm}p{11.8cm}@{}}
+\toprule
+column & meaning \\
+\midrule
+\endhead
+key & The MIDI note that plays the slice. Write C3, F\#2, Bb1 or a
+  number from 0 to 127. C3 is 60, as in Ableton. The Italian names of
+  earlier versions (Do3, Fa\#2, Sib1) still work. Several slices can be on
+  the same key: they play together. \\
+start ms, end ms & The edges of the slice in the sound, in milliseconds.
+  The slice lasts at least 5 ms. \\
+direction & forward or backward. Backward reads the slice from the end
+  to the start. \\
+transp. st & Transposition in semitones, from $-48$ to $+48$. Decimals
+  are cents: $-3.5$ is three and a half semitones down. \\
+voice & Keep the voice: transposition changes the pitch but not the
+  formants and not the length. \\
+loop start, loop end & The portion to repeat, inside the slice. A new
+  slice has the loop on its last quarter. \\
+repeats & none, forward, backward, ping-pong: how the loop repeats. \\
+length & How long the loop repeats, in sixteenths of the song. It goes
+  from 1/16 of a sixteenth to 256 sixteenths. With end ``with the note''
+  it does not count. \\
+x-fade ms & The crossfade at every turn of the loop, from 0 to 500 ms. \\
+end & one-shot or with the note: whether the slice ignores the key or
+  follows it. A new slice is one-shot. \\
+retrigger & cut or overlap: what happens when you play the slice again
+  while it is still playing. \\
+vol dB & Volume of the slice, from $-60$ to $+12$ dB. \\
+att. ms, rel. ms & Attack and release, from 0 to 2000 ms and from 0 to
+  5000 ms. \\
+\bottomrule
+\end{longtable}
+
+The length is written as in the other plugins: a number of sixteenths
+(\texttt{4}, \texttt{3.5}), a fraction (\texttt{1/2}, \texttt{13/2}), or a
+number with \texttt{t} for the triplet, which is worth two thirds
+(\texttt{2t} is 1⅓ of a sixteenth). The table shows it in sixteenths with
+fraction symbols, for example 6½/16 or 5⅓/16. The letters \texttt{r},
+\texttt{s} and \texttt{\textasciitilde} have a precise meaning in the
+other plugins and are flagged as errors here.
+
+\section{How a slice plays}
+
+The end column decides whether the slice follows the key. With
+\textbf{one-shot}, the starting value, the note starts the slice and its
+length does not count. You can play very short notes, the slice still goes
+to the end. With \textbf{with the note} the slice follows the key: it is
+explained in the next section. In both cases velocity scales the volume:
+velocity 64 is about 6 dB below velocity 127.
+
+This section describes one-shot slices.
+
+Without a loop, the slice is read from start to end. The release takes
+the last milliseconds of the slice, so the slice stops exactly at its
+end.
+
+With a loop, things go in this order:
+
+\begin{enumerate}
+\tightlist
+\item the slice is read from the start to the end of the loop;
+\item the loop repeats in the chosen direction for the written length,
+  counted from that moment;
+\item at the end of the length the release starts, and the slice stops.
+\end{enumerate}
+
+What comes after the loop in the slice never plays. If you also want to
+hear the tail, put the loop at the end of the slice, or make a second
+slice with the tail on another key.
+
+Example: a 600 ms slice with the loop between 400 and 500 ms, length 8
+sixteenths, release 50 ms, at 120 BPM. You hear the first 500 ms, then the
+100 ms loop runs for one second, that is ten times, then the sound stops
+in 50 ms. The last 100 ms of the slice do not play.
+
+With the slice backward, reading starts from the end and arrives at the
+start of the loop, then the loop repeats. Here too what lies before the
+loop does not play.
+
+\section{End with the note and pedal}
+
+With end ``with the note'' the slice plays as long as you hold the key.
+Things go like this:
+
+\begin{enumerate}
+\tightlist
+\item the slice is read from the start to the end of the loop, as for
+  one-shot;
+\item the loop repeats in the chosen direction as long as the key is
+  held. The length in sixteenths does not count;
+\item when you release the key the slice's release starts, with the
+  length written in rel. ms.
+\end{enumerate}
+
+If you release the key before the slice has reached the loop, the release
+starts at once. A slice without a loop plays at most to its end: if the
+key is still held, it ends by itself as for one-shot. With release at 0 ms
+the slice still stops in 5 ms, so it does not click.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[x=1.1cm,y=0.9cm,font=\small]
+  \draw[->] (0,0) -- (11.4,0) node[right] {time};
+  \fill[black!8] (0,0.3) rectangle (2.5,1.3);
+  \node at (1.25,0.8) {slice start};
+  \foreach \i in {0,...,5} \draw[fill=black!20] (2.5+\i*1.1,0.3) rectangle (3.6+\i*1.1,1.3);
+  \node at (5.8,1.65) {the loop runs while you hold the key};
+  \draw[fill=black!8] (9.1,1.3) -- (9.1,0.3) -- (10.6,0.3) -- cycle;
+  \node[anchor=west] at (10.6,0.8) {release};
+  \draw[very thick] (0,-0.5) -- (9.1,-0.5);
+  \node[anchor=west] at (0,-0.9) {key held};
+  \draw[dashed] (9.1,-0.6) -- (9.1,2.2) node[above] {you release the key};
+\end{tikzpicture}
+\caption{A slice with end ``with the note''.}
+\end{figure}
+
+\subsection{The pedal}
+
+The sustain pedal (controller 64) applies only to slices with the note.
+If the pedal is down when you release the key, the slice continues. When
+you lift the pedal the release of all slices held only by the pedal
+starts. If you lift the pedal while the key is still held, the key
+decides. One-shot slices ignore both note ends and the pedal.
+
+\subsection{Retriggered note, all notes off, transport stopped}
+
+If you play again a note held by the pedal, the retrigger column applies:
+with cut the old voice stops in 5 ms, with overlap it also continues until
+you lift the pedal. The MIDI message ``all notes off'' releases all slices
+with the note and lifts the pedal. When you stop Ableton's transport the
+slices with the note still held are released, so no note hangs.
+
+\section{The loop}
+
+\subsection{The directions}
+
+\textbf{Forward} restarts the loop from the start at every turn.
+\textbf{Backward} reads it from the end to the start, and restarts from the
+end. \textbf{Ping-pong} reads it in one direction and then in the other,
+without jumps. With a slice read forward you arrive at the end of the
+loop, so ping-pong starts by going back. With a slice backward you arrive
+at its start, so it starts by going forward.
+
+\subsection{Length and the song's tempo}
+
+This part applies to one-shot slices. The length is counted sample by
+sample on the tempo coming from Ableton. If the tempo changes while the
+loop runs, the repetition gets longer or shorter accordingly. With the
+transport stopped the song's tempo applies; without a host tempo 120 BPM
+applies. In tests, a repetition of 8 sixteenths during a ramp from 120 to
+60 BPM ends on the expected sample, with audio blocks of 1, 256 and 333
+samples.
+
+\subsection{The loop crossfade}
+
+At every turn of forward and backward the reading jumps from one edge of
+the loop to the other. At every change of direction of ping-pong the
+reading turns. In both cases the old reading continues for the length of
+the crossfade and fades out, while the new one fades in. So the turn does
+not click even if the edges of the loop have different shapes. The
+crossfade lasts at most half the loop. With 0 ms the turn is hard, useful
+for hard rhythmic effects or very short loops.
+
+In tests on a sine, with the loop cut at an arbitrary point, the largest
+jump between two samples is 0.015 with 10 ms of crossfade, as much as the
+sine's own, and 0.114 without crossfade. On ping-pong the change of slope
+goes from 50 times the sine's to one and a tenth times.
+
+\section{Transposition}
+
+\subsection{Like tape}
+
+Without the voice box the slice is read faster or slower, like tape.
+Twelve semitones up the slice lasts half as long and the formants rise by
+an octave: the voice becomes small. Twelve down it lasts twice as long
+and the voice becomes big and dark.
+
+\subsection{Keep the voice}
+
+With the voice box ticked the plugin uses PSOLA: it finds the periods of
+the voice, separates them into small grains and puts them back together
+closer or further apart. The pitch changes, the length and the formants
+stay those of the original. The parts without pitch, like s, t and
+breaths, stay as they are.
+
+The slice is recalculated when you change its row, not while it plays.
+The calculation takes about a tenth of a second for every second of
+slice, so on long slices the window stops for a moment. The recalculated
+slice stays in memory until the row changes.
+
+In tests, on a vowel held at 150 Hz, the pitch obtained is correct within
+0.1\% and the length does not change. The spectral envelope, that is the
+shape of the formants, shifts on average by 0.2 dB at $-12$ semitones, by
+1 dB between $-5$ and $+3$ and at $+12$, by 4 dB at $+7$. Like tape it
+shifts between 8 and 34 dB.
+
+The quality is good on a single, clean voice, with held vowels. Above
+seven semitones, below twelve, on very breathy voices or fast glissandos
+you hear a buzz and a roughness typical of PSOLA. On chords, choirs,
+instruments or noisy sounds the result is worse: there tape transposition
+is better.
+
+\section{Polyphony and retrigger}
+
+The plugin plays up to 64 voices together. Each slice of each note is a
+voice. Beyond 64 voices the oldest stops in 5 ms.
+
+\textbf{Cut}: playing again a slice that is still playing stops the
+previous one in 5 ms, like a sampler with one voice per slice.
+\textbf{Overlap}: the two readings continue together and add up.
+
+You can put several slices on the same key, even of the same piece of
+sound with different transpositions: a single note plays a chord.
+
+\section{Volume and parameters in Ableton}
+
+The volume control at the top right acts on the whole output, from $-36$
+to $+12$ dB, and can be automated. The slices of the table cannot be
+automated.
+
+\textbf{Names in Ableton.} Since 0.4 the parameter names Ableton shows are
+at most 14 characters long, with the same abbreviations in all the
+plugins. Fragments has a single parameter, Volume, which already fits.
+
+\textbf{Order in Ableton.} Since 0.4 each parameter's identifier is its
+position in the list: Volume is 0, Bypass 1. Ableton saves automations and
+mappings with this number, which is why a new parameter, in a future
+version, will always go at the end of the list and no parameter will be
+removed. The MIDI controllers needed for the pedal, see Known limits, have
+separate, much higher numbers and move nothing. With Configure you still
+choose which parameters to show.
+
+\section{The presets}
+
+The presets are chosen from the Preset menu at the top, next to the title.
+There are thirty-four, in seven groups: Basic, Stutters, Micro loops,
+Pulses, Reverse, Pitches and New split.
+
+Fragments has a single parameter, the volume: the sound is in the loaded
+sound and in the slice table. That is why a preset works on the table,
+and never touches the loaded sound or the volume. There are two kinds of
+preset.
+
+The presets of the first six groups change the way the existing slices
+play. Of each slice they keep the key, the start and the end, and rewrite
+everything else: direction, transposition, voice, loop, repeats, length,
+x-fade, end, retrigger, slice volume, attack and release. The loop is put
+inside each slice, at the end, at the start or in the middle depending on
+the preset. Some values change from one slice to the next, in rotation in
+the order of the table: for example the transposition 0, 7, 12 and 19 of
+Rising fifths, or the strong and weak volume of Accented hits. Initial
+gives every slice back the starting values, those of a newly added slice.
+
+The presets of the New split group instead rewrite the list of slices on
+the loaded sound: equal parts or attacks, one per key from C3 up, with the
+starting values. Slicing work done by hand is lost, which is why they are
+in a separate group, with a name that says so. They are for starting
+quickly: split the sound, then choose a way of playing.
+
+Every preset is undone with undo, like the slice proposal: the previous
+table comes back, with the previous preset name. Without a loaded sound
+the New split presets do nothing, and without slices the others do
+nothing: the status line says so.
+
+The name of the chosen preset is saved with the project. When you reopen
+the project the preset is not applied again: the saved slices apply,
+including those you changed by hand after choosing it. The menu shows the
+name of the last preset chosen even if you then changed something. A
+project saved before 0.6 shows the English name of the preset. Loading a
+new sound removes it, because the table empties. The presets are not
+visible to Ableton as programs, so Ableton cannot change them on its own.
+A preset touches no parameters: Ableton only gets the notice that the
+plugin's state has changed, so the project shows as needing to be saved.
+A preset you like, even modified, can be saved as an Ableton preset with
+the device's save button: the Ableton preset also keeps the sound.
+
+The levels were checked with the volume at 0\,dB and with a loaded sound
+at $-9$\,dBFS peak: a guitar phrase, a synthetic voice and drums, split
+into 16 parts and played by a clip in eighths. Fragments plays the sound
+as it is, so the presets that read each slice once stay around the
+sound's peak, between $-10$ and $-11$\,dBFS. Repetitions and overlapping
+tails add up more voices: that is why the presets with long repetitions
+have the slice volume lowered by up to $-5$\,dB, and no preset goes above
+$-4$\,dBFS. With a louder loaded sound the peak rises by the same amount,
+up to the safety limiter which since 0.5 stops it at 0\,dBFS.
+
+For songs with drums and guitars: Stutters and Pulses make repeats and
+hits in time; Micro loops turns a few milliseconds into tones and buzzes,
+in the manner of Alva Noto; Reverse and Pitches work on phrases and
+voices, also keeping the voice. The presets with ``with the note'' in
+their name follow the key: they hold as long as you keep it pressed.
+
+\subsection{Basic}
+\begin{longtable}{>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{10.2cm}}
+Preset & What it does \\
+\hline
+Initial & starting values of every slice: plays once, no repeat \\
+Accented hits & dry hits, one slice strong and the others weaker in rotation \\
+Soft hits & gentle attack and long tail, retriggers overlap \\
+Held with the note & the last quarter of the slice repeats while you hold the key \\
+Swinging tail & the tail goes back and forth for half a bar and fades out slowly \\
+\end{longtable}
+
+\subsection{Stutters}
+\begin{longtable}{>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{10.2cm}}
+Preset & What it does \\
+\hline
+60 ms stutter & the first 60 ms repeat for two sixteenths \\
+Machine gun & the first 30 ms repeated densely for a beat \\
+Ping-pong stutter & the attack goes back and forth for three sixteenths \\
+Rising stutter & short stutter, each slice one step higher \\
+Stutter with the note & the attack repeats while you hold the key \\
+\end{longtable}
+
+\subsection{Micro loops}
+\begin{longtable}{>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{10.2cm}}
+Preset & What it does \\
+\hline
+8 ms tone & 8 ms in the middle of the slice repeated: a low buzzing tone \\
+3 ms buzz & 3 ms repeated for two sixteenths: a high digital buzz \\
+Ping-pong grain & 15 ms back and forth: a still, grainy grain \\
+Micro loop with the note & 5 ms repeated while you hold the key: a sustained tone \\
+Glass & 2 ms an octave up, for a sixteenth: a pitched click \\
+\end{longtable}
+
+\subsection{Pulses}
+\begin{longtable}{>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{10.2cm}}
+Preset & What it does \\
+\hline
+Short pulses & only the attack, just over 50 ms: short precise hits \\
+Dots & 10 ms of attack for half a sixteenth, strong and weak in rotation \\
+Repeated slice & the whole slice repeats for a beat: it pulses at its own length \\
+Ping-pong beat & the whole slice back and forth for half a bar \\
+Overlapping hits & every hit repeats its second half for half a bar: the hits add up \\
+\end{longtable}
+
+\subsection{Reverse}
+\begin{longtable}{>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{10.2cm}}
+Preset & What it does \\
+\hline
+All reversed & every slice plays from end to start \\
+Every other one & one slice forward and one reversed, in rotation \\
+Suck-back & reversed with a slow attack, ends abruptly \\
+Reverse loop & reversed to the end, then the last part swings back and forth for a beat \\
+Reverse with the note & reversed to the end, then the last part repeats while you hold the key \\
+\end{longtable}
+
+\subsection{Pitches}
+\begin{longtable}{>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{10.2cm}}
+Preset & What it does \\
+\hline
+Alternating octaves & one slice normal, one an octave up, one down, in rotation \\
+Rising fifths & transposition 0, 7, 12 and 19 semitones in rotation (like tape) \\
+Minor chord & 0, 3, 7 and 10 semitones in rotation, with the voice kept \\
+Slow tape & an octave down and twice as slow, like slowed-down tape \\
+Lower voice & five semitones down with the voice kept: the length does not change \\
+\end{longtable}
+
+\subsection{New split (rewrites the slices)}
+\begin{longtable}{>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{10.2cm}}
+Preset & What it does \\
+\hline
+Split into 8 parts & 8 equal slices over the whole sound, from C3 up \\
+Split into 16 parts & 16 equal slices over the whole sound, from C3 up \\
+Split at the attacks & one slice per attack, like ``propose slices'' at 50\% \\
+Dense attacks & as above with sensitivity at 85\%: shorter slices \\
+\end{longtable}
+
+\section{Examples}
+
+\begin{verbatim}
+slice 600 ms   loop 120 ms on the vowel   repeats forward   length 4
+\end{verbatim}
+
+A syllable that gets stuck on the vowel for a beat and then fades. With
+length \texttt{2t} and x-fade 0 ms the stop becomes a dry rhythmic hit.
+
+\begin{verbatim}
+same slice three times on key C4   transp. 0, 3, 7   voice ticked
+retrigger overlap   att. 40 ms   rel. 200 ms
+\end{verbatim}
+
+A minor chord sung by the same voice, with the original length.
+
+\begin{verbatim}
+slice of a syllable   direction backward   loop on the start
+repeats ping-pong   length 8   x-fade 15 ms
+\end{verbatim}
+
+A reversed syllable that stops and breathes back and forth for half a bar.
+
+\section{Versions}
+
+In Ableton the plugin is called just ``Fragments'', with no number, in the
+manufacturer folder Gianluca Mastrantonio. Name, files
+(\texttt{Fragments.vst3} and \texttt{Fragments.component}) and code
+(\texttt{Frgm}) stay fixed: every build replaces the installed one and all
+projects use the latest. This manual describes internal version 0.6, which
+is shown in small type in the interface together with the build date.
+Compared with 0.1, version 0.2 changed the name in Ableton, now without a
+number, and the code. Version 0.3 adds the end column and the pedal.
+Slices of projects saved with 0.2 stay one-shot and sound identical: in
+tests the output is the same sample by sample, also with note ends, pedal
+and transport stopped. The builds, with version, date and sources, are in
+\texttt{vst/compilati/Fragments/} (those up to 0.5 in
+\texttt{vst/compilati/Frammenti/}): to go back to one of them, copy its
+\texttt{.vst3} and \texttt{.component} into the Mac's plugin folders.
+
+Compared with 0.5, version 0.6 is in English. The plugin, which used to be
+called ``Frammenti'', is now called ``Fragments'', and the whole interface
+is in English: buttons, columns, menus, presets, status line and
+reminder. The code \texttt{Frgm} does not change, so Ableton recognises it
+as the same plugin: projects saved with ``Frammenti'' open with Fragments,
+with the same sound and the same slices, and sound the same. The keys are
+shown with English names (C3 instead of Do3); the Italian names are still
+accepted. The name of a preset saved in Italian is shown with its English
+name. Decimals are written with a point. Before installing 0.6, remove the
+old \texttt{Frammenti.vst3} and \texttt{Frammenti.component} with
+\texttt{vst/togli\_vecchi.sh}.
+
+Compared with 0.4, version 0.5 adds at the end of the chain the safety
+limiter shared by all the plugins, with instant attack, 100\,ms release
+and threshold at $-1$\,dBFS: the output never goes above 0\,dBFS. Below
+$-1$\,dBFS the limiter does not work and the sound is identical to 0.4
+sample by sample. Parameters and identifiers do not change.
+
+Compared with 0.3, version 0.4 changes these things. With the same
+settings the sound is identical to 0.3, and a project saved with 0.3 opens
+and sounds the same.
+
+\begin{itemize}
+\item Thirty-four presets in seven groups, in the Preset menu at the top.
+  Six groups change the way the slices play and keep edges and keys, the
+  New split group rewrites the slices. A preset never touches the loaded
+  sound or the volume, and is undone with undo. The presets are only in
+  the plugin's menu and are not presented to Ableton as programs.
+\item The Volume parameter has its position, 0, as identifier, with
+  Bypass at 1. Automations and mappings of the volume made in Ableton on
+  0.3 have to be redone once, because in 0.3 the identifier was another
+  number. The slices and sound saved in the project, instead, load as
+  before.
+\end{itemize}
+
+Tests done on 0.4: the engine tests, as the engine did not change; every
+preset keeps the loaded sound, the mode presets keep keys, starts and ends
+and put the loop inside the slice, Initial restores the values of a new
+slice, undo goes back to the previous table and preset; a preset touches
+no parameters and notifies the host that the state has changed; the preset
+name is saved and on loading the preset is not applied again, also after
+changes by hand; a 0.3 state with sound and five slices, played by 0.3 and
+0.4 in the test host with note ends, pedal, all notes off, transport
+stopped and a volume automation, gives output identical byte for byte,
+even after saving it again with 0.4; in the host Volume has identifier 0
+and Bypass 1, with no programs exposed; pluginval at level 10, including
+Steinberg's VST3 validator, passed.
+
+\section{Known limits}
+
+\begin{itemize}
+\tightlist
+\item
+  What comes after the loop in the slice does not play.
+\item
+  A change in the table applies to the following notes. Voices already
+  playing finish with the previous slice.
+\item
+  The song's tempo is read once per audio block. With a tempo ramp the
+  length of the repetition is exact with respect to what Ableton reports,
+  not to the continuous ramp.
+\item
+  Keep the voice works well on a single, clean voice, within about seven
+  semitones. The calculation freezes the window for a moment on long
+  slices.
+\item
+  Undo has a single step and does not apply to single cells.
+\item
+  Pitch bend, modulation and aftertouch have no effect. Note end and pedal
+  count only for slices with the note.
+\item
+  To get the pedal to VST3 too, the plugin declares the MIDI controllers
+  as non-automatable parameters, as plugins made with JUCE usually do.
+  With AU the pedal arrives directly.
+\item
+  With 64 voices repeating loops with crossfade the plugin uses about 8\%
+  of one core of our test computer.
+\item
+  The presets are only in the plugin's menu: to have them in Ableton's
+  browser, save an Ableton preset.
+\item
+  A preset of the first six groups rewrites the way all slices play, even
+  those set by hand: to go back there is undo, with its single step.
+\item
+  In narrow windows the label with the sound's name gets shorter, to leave
+  room for the preset menu.
+\item
+  A parameter added in a future version will appear at the end of
+  Ableton's parameter view, not next to its neighbours.
+\end{itemize}
+
+\end{document}

@@ -1,0 +1,623 @@
+% Manuale di Grains (fino al 7/12/2026 "Grani"), versione interna 0.5. Si compila con:  pdflatex grains.tex  (due volte, per l'indice).
+\documentclass[11pt,a4paper]{article}
+\usepackage{stile}
+\manuale{Grains}{0.5}
+% Frazioni scritte come simboli nelle somme ("6½/16").
+\newunicodechar{½}{\textonehalf}
+\newunicodechar{⅓}{\ensuremath{{}^{1}\!/\!{}_{3}}}
+\newunicodechar{⅔}{\ensuremath{{}^{2}\!/\!{}_{3}}}
+\newunicodechar{⅛}{\ensuremath{{}^{1}\!/\!{}_{8}}}
+\begin{document}
+\maketitle
+\tableofcontents
+\bigskip
+
+Internal version 0.5 (7/12/2026). Code and build files are in
+\texttt{../grains/}.
+
+Grains is a granular effect for guitar and for any sound coming into the
+track. It continuously records the last 8 seconds and takes short
+fragments from them, the grains, which it plays over the original. Each
+grain can be transposed, taken more or less far back in the past and
+played forward or backward. In Cloud mode the grains overlap into a
+carpet, in Pattern mode they start on a rhythm you write, each with the
+pitch and position you decide.
+
+\section{Versions}
+
+In Ableton the plugin is called just ``Grains'', with no number, in the
+manufacturer folder Gianluca Mastrantonio. Name, files
+(\texttt{Grains.vst3} and \texttt{Grains.component}) and code
+(\texttt{Grgm}) stay fixed: every build replaces the installed one and all
+projects use the latest. This manual describes internal version 0.5, which
+is shown in small type in the interface together with the build date. The
+builds, with version, date and sources, are in
+\texttt{vst/compilati/Grains/} (those up to 0.4 in
+\texttt{vst/compilati/Grani/}): to go back to one of them, copy its
+\texttt{.vst3} and \texttt{.component} into the Mac's plugin folders.
+
+Compared with 0.4, version 0.5 is in English. The plugin, which used to be
+called ``Grani'', is now called ``Grains'', and the whole interface is in
+English: labels, menus, parameter names in Ableton, presets, reminders and
+live translation. The code \texttt{Grgm} does not change, so Ableton
+recognises it as the same plugin: projects saved with ``Grani'' open with
+Grains and sound the same. Identifiers, order and meaning of the
+parameters do not change, nor does the sound. The name of a preset saved
+in Italian is shown with its English name. Decimals are written with a
+point. Before installing 0.5, remove the old \texttt{Grani.vst3} and
+\texttt{Grani.component} with \texttt{vst/togli\_vecchi.sh}.
+
+Compared with 0.3, version 0.4 changes these things. With the same
+settings the sound is identical to 0.3, and a project saved with 0.3 opens
+and sounds the same.
+
+\begin{itemize}
+\item Thirty-one presets in six groups, in the Preset menu at the top
+  right. The presets are only in the plugin's menu and are not presented
+  to Ableton as programs.
+\item Parameter names in Ableton at most 14 characters long.
+\item Parameters in Ableton in the order of the interface, with the
+  identifier equal to the position. Automations and mappings made in
+  Ableton on 0.3 have to be redone once, because in 0.3 the identifier was
+  another number. The values saved in the project, instead, load as
+  before.
+\end{itemize}
+
+Tests done on 0.4: the engine tests, as the engine did not change; every
+parameter a preset changes reaches the host inside a gesture, every row of
+every preset is accepted, Initial restores all the starting values and
+rows and a preset does not touch Dry, Grains, Freeze and Start; a 0.3
+state, played by 0.3 and 0.4 in the test host with six automations, gives
+output identical byte for byte, even after saving it again with 0.4; in
+the host the parameters have identifiers 0, 1, 2 and so on in the order of
+the interface, with no programs exposed; pluginval at level 10, including
+Steinberg's VST3 validator, passed.
+
+Compared with 0.2, version 0.3 only changed the name in Ableton, now
+without a number, and the code.
+
+Compared with 0.1, version 0.2 adds four things.
+
+\begin{itemize}
+\tightlist
+\item
+  A filter against aliasing on grains transposed upwards, described
+  further on with the measurements.
+\item
+  A safety limiter on the output, as in Vowels, Bands and Burst.
+\item
+  Sums and lengths always written as a whole or mixed number followed by
+  ``/16'', for example ``sum 6½/16 of 16/16 of a bar'', never ``13/2''.
+\item
+  Live translation, reminder and Start aligned with the other pattern
+  plugins: triplets are said in words, errors say where the letter goes, a
+  line under Start explains what happens and the drawing says when the
+  grains are waiting for the start.
+\end{itemize}
+
+Everything else works as in 0.1. Grains not transposed or transposed
+downwards sound identical to 0.1, sample by sample.
+
+\section{How a grain works}
+
+A grain is a small piece of the recorded sound, from a few milliseconds to
+half a second long, with a fade in and out. The plugin reads it from the
+buffer of the last 8 seconds and adds it to the passing signal. Of each
+grain five things are decided.
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Size}, that is how long it lasts, from 5 to 500 ms.
+\item
+  \textbf{Shape}. Soft is a bell with no edges, good for carpets. Sharp
+  has a one-millisecond attack and a five-millisecond tail, for clean,
+  rhythmic fragments.
+\item
+  \textbf{Position}, that is how far back in the past it takes the sound,
+  in milliseconds. At 0 it takes what has just come in.
+\item
+  \textbf{Pitch}, the transposition in semitones. The grain is read
+  faster to go up and slower to go down, so its length in the original
+  sound changes accordingly.
+\item
+  \textbf{Direction}, forward or backward. Backward reverses all grains.
+\end{itemize}
+
+A grain transposed upwards reads faster than the sound comes in. To avoid
+reading sound that does not exist yet, the plugin starts it far enough
+back to always end in the past. With Position at 0 and a grain an octave
+up, for example, the grain starts back by one of its own lengths and
+compresses that stretch into half the time.
+
+\subsection{Anti-aliasing}
+
+A grain an octave up reads the sound at twice the speed, so all its
+frequencies double too. Those that would end up above half the sample
+rate, for example above 24\,kHz at 48\,kHz, cannot exist and fold down as
+false frequencies. A high of 18\,kHz an octave up would become 36\,kHz and
+be heard as a whistle at 12\,kHz. In 0.1 this folding arrived at the same
+volume as the right sound.
+
+In 0.2 grains transposed upwards read the buffer with a filter that first
+removes the frequencies that would fold. Up to an octave up the filter is
+a windowed sinc interpolation, with the cutoff falling as the grain rises.
+Beyond the octave the grain reads a copy of the buffer already filtered
+and halved once, twice or three times, so the work per grain stays
+limited even four octaves up. Grains not transposed and those transposed
+down do not go through the filter and stay identical to 0.1.
+
+The measurements, at 48\,kHz with a sine at half volume and legato grains,
+give the level of the false frequency relative to a right sound in the
+same test.
+
+\begin{center}
+\begin{tabular}{lllrr}
+Transposition & Input sine & False frequency & 0.1 & 0.2 \\
+\hline
++7 semitones & 20\,kHz & 18\,kHz & $-2.6$\,dB & $-67$\,dB \\
++12 semitones & 18\,kHz & 12\,kHz & 0\,dB & $-67$\,dB \\
++24 semitones & 9\,kHz & 12\,kHz & 0\,dB & $-75$\,dB \\
++36 semitones & 4.5\,kHz & 12\,kHz & 0\,dB & $-74$\,dB \\
++48 semitones & 2.25\,kHz & 12\,kHz & 0\,dB & $-75$\,dB \\
+\end{tabular}
+\end{center}
+
+Trying all the sines that fold below 18\,kHz, the worst case of 0.2 is at
+$-63.5$\,dB with +12 semitones and at $-68.7$\,dB with +24, while in 0.1 it
+reached 0\,dB. At 44.1\,kHz the worst cases are $-64.9$ and $-68.9$\,dB.
+The right sound loses no volume until almost the limit: an octave up it
+loses less than 0.1\,dB up to 19.5\,kHz, 1\,dB at 21\,kHz and 4\,dB at
+22.5\,kHz. At 44.1\,kHz it loses 0.2\,dB at 18.5\,kHz, 1\,dB at
+19.5\,kHz and 3\,dB at 20.5\,kHz. What is left of the folding ends up
+above 21\,kHz (19.4\,kHz at 44.1\,kHz).
+
+To read with the filter the grain needs a few more samples already
+recorded. That is why a grain transposed upwards starts a little further
+back than in 0.1: less than a millisecond up to an octave up, about two
+milliseconds at two octaves, at most nine milliseconds at four octaves.
+The rhythm of the grains does not change, only the point in the past they
+read from, by those few milliseconds.
+
+\section{The two modes}
+
+\textbf{Cloud.} A grain starts every 1/density seconds, with Density from
+1 to 200 grains per second. The grains overlap and form a continuous
+carpet. This mode does not follow the song's grid. The overall level is
+compensated according to how many grains overlap, so raising the density
+does not make the volume explode.
+
+\textbf{Pattern.} The grains start on a musical grid synchronised with
+Ableton, written in three rows of text. It is the mode for rhythmic
+fragments, for pitch sequences and for the audio arpeggiator described
+further on.
+
+\section{Pattern mode}
+
+The three rows are applied with Enter. If a row is not valid it turns red
+and the previous one stays in use.
+
+\subsection{Times}
+
+The first row says when each grain starts, like the pattern of Burst and
+Returns. Each number is the distance in sixteenths to the next grain, and
+the row repeats from the top forever. With \texttt{2\ 1\ 1} the grains
+start at 0, 2 and 3 sixteenths, then the cycle restarts at 4.
+
+The suffixes are written right after the number, in any order, and can be
+combined.
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{t} is a triplet: \texttt{Nt} is N × 2/3 sixteenths, and three
+  \texttt{2t} in a row take up one beat.
+\item
+  \texttt{r} makes that grain reversed.
+\item
+  \texttt{s} is a rest: time passes but no grain starts at that point. An
+  \texttt{r} written together with the \texttt{s} is ignored.
+\end{itemize}
+
+Fractions are written with the slash, for example \texttt{1/2} for a
+thirty-second. Values go from 1/8 of a sixteenth to 16 sixteenths, up to
+32 values and a sum of 64 sixteenths.
+
+\subsection{Help under the rows}
+
+Under each row there are two lines of help. The first is fixed and recalls
+only the symbols valid in that row: for the times numbers in sixteenths,
+fractions, \texttt{t}, \texttt{r} and \texttt{s}, for the pitches
+semitones with decimals for cents, for the positions sixteenths back with
+fractions and \texttt{t}. The second translates while you type, word by
+word, what the plugin has understood. For example \texttt{3\ 2tr\ 2s}
+becomes ``3/16 · 1⅓/16 as triplet reversed · rest 2/16''. Words that do
+not count appear in red with the reason, for example ``'2x': letter 'x'
+not recognised, use t, r or s at the end of the number''. A value beyond
+the limits is brought to the limit and the translation says so, for
+example ``⅛/16 (limited to ⅛/16)''.
+
+Lengths and sums are always in sixteenths, written as a whole or mixed
+number and followed by ``/16'', as in the other plugins. Four thirds of a
+sixteenth therefore read ``1⅓/16'', and half a sixteenth ``½/16''.
+
+The symbols are the same in all the pattern plugins. The symbol
+\texttt{\textasciitilde} (glide), which other plugins use, is not needed in
+Grains and is flagged as not valid.
+
+\subsection{Pitches and positions}
+
+The second row gives the pitch of each grain in semitones, for example
+\texttt{0\ 7\ 12\ -5}. You can write decimals for cents, like
+\texttt{3.5}, and the pitch of the row is added to the Pitch control.
+
+The third row gives the position of each grain in sixteenths back, for
+example \texttt{0\ 4\ 8}, and is added to the Position control. Fractions
+and triplets work here too.
+
+\subsection{The three rows run on their own}
+
+Each grain takes the next value from each row, and the rows start again
+independently. If they have different lengths they drift, and the full
+combination repeats only after many grains. With 3 times, 4 pitches and 3
+positions the full cycle is 12 grains. Rests let time pass but use neither
+a pitch nor a position.
+
+Under the rows a counter summarises the sum of the times compared with the
+bar, how many grains there are in a time cycle and after how many grains
+the three rows line up again. For example with \texttt{4\ 2\ 1/2} in 4/4
+it reads ``sum 6½/16 of 16/16 of a bar · 3 grains per time cycle'', and in
+3/4 the bar becomes 12/16. The bar comes from Ableton's time signature. It
+is green when there is at least one grain and red when the times row
+contains only rests.
+
+The grid is counted from the start of the song, and the value taken from
+the rows also depends only on the position in the song. The same point of
+the song therefore always gives the same grain, even if you start playback
+from a different point.
+
+\subsection{Legato}
+
+With Legato on each grain lasts until the start of the next step, instead
+of lasting as long as the Size, and hands over to the next grain with a
+short crossfade (20 ms with the soft shape, 2 ms with the sharp one). The
+sound becomes continuous and only changes pitch and position from one
+grain to the next. A rest stays silent.
+
+\subsection{The audio arpeggiator}
+
+With Position at 0, Legato on and a row of pitches, Pattern mode becomes
+an audio arpeggiator. For example:
+
+\begin{verbatim}
+Times:      2
+Pitches:    0 7 12 5
+Positions:  0
+\end{verbatim}
+
+Hold a chord, and the plugin repeats it in eighths transposing it by 0, 7,
+12 and 5 semitones. With Dry at minimum you hear only the arpeggio. Grains
+transposed up take the material a little further back, as explained above,
+so on a held chord the result is continuous.
+
+\section{Freeze}
+
+Freeze stops the recording. From that moment the grains keep fishing from
+the same instant, even if the incoming sound changes or stops, and the
+chord just played becomes a sound held forever. The incoming signal still
+passes at its Dry level. Freeze is an automatable parameter, so you can
+switch it on and off at precise points of the song.
+
+\section{Start}
+
+Three controls decide when the grains can start.
+
+\textbf{Start} is an automatable switch. Off, no new grain starts and you
+hear only the dry sound; grains already started finish on their own,
+without cuts. On, the grains resume.
+
+\textbf{Start quantize} snaps switching on to the next subdivision: None,
+1/16 or 1 bar, counted from the start of the song and with the bar taken
+from Ableton's time signature. The default is 1/16. Without quantization
+switching on happens at the start of the audio block in which Ableton
+changes the parameter, so with a precision of a few milliseconds.
+
+\textbf{Reference} says where the times of Pattern mode are counted from.
+With Song, the default, they are counted from the start of the song as
+always: switching off and on again reopens the grains at the snapped
+point, but the grid and the values of the three rows stay those of the
+song, as if Start had never been switched off. With Start the times are
+counted from switching on: the three rows restart from the first step
+exactly at the snapped point, and every time you switch off and on it
+starts from the top. With this reference it also starts from the top when
+you start the transport and when the transport jumps, for example at every
+pass of a loop.
+
+With the default values (Start on, Reference Song) Grains behaves as if
+these controls were not there. In Cloud mode Start and Start quantize work
+the same way, while Reference does not count.
+
+Under the three controls a line says in words what happens with the
+choices made, for example ``Start on: when switched on the grains restart
+from the next sixteenth, with the rows aligned to the song.'' While Start
+waits for the snapped point, the label above the buffer adds ``waiting for
+start'', and with Start off it adds ``Start off''.
+
+\section{Safety limiter}
+
+At the very end, after the sum of dry and grains, there is a safety
+limiter, as in Vowels, Bands and Burst. Below $-1$\,dBFS it does not touch
+the sound, above it lowers the volume at once and brings it back up in
+about a tenth of a second, and the output never goes above 0\,dBFS. It is
+there for the cases in which many overlapping grains, or grains raised
+over an already loud original, add up too much signal. It has no
+controls.
+
+\section{Randomness}
+
+Randomness goes from 0 to 100\%. At 0 Pattern mode is completely
+deterministic. Going up, three things vary.
+
+\begin{itemize}
+\tightlist
+\item
+  The position, up to one second further back.
+\item
+  The pitch, up to 12 semitones up or down.
+\item
+  The timing. In Cloud the interval between grains varies by up to 90\%
+  more or less. In Pattern a grain can start late by up to half its step,
+  never beyond the next step.
+\end{itemize}
+
+Randomness restarts from the same seed every time the transport starts, so
+two playbacks of the same passage sound identical even with high
+randomness.
+
+\section{Parameters}
+
+\textbf{Preset}, at the top right: Initial restores all the starting
+values, the others are described in the section The presets. A preset
+changes mode, density, legato, size, shape, position, pitch, direction,
+randomness and the three rows of Pattern mode. It leaves Dry, Grains,
+Freeze and Start as they are. The name of the chosen preset is saved with
+the project, together with the values.
+
+\textbf{Mode.} Cloud or Pattern.
+
+\textbf{Density.} Only in Cloud, how many grains per second.
+
+\textbf{Legato.} Only in Pattern, whether each grain lasts until the next
+step.
+
+\textbf{Size, Shape, Position, Pitch, Direction.} As described above.
+Position and Pitch are added to the rows of Pattern mode.
+
+\textbf{Randomness.} How much position, pitch and timing vary.
+
+\textbf{Dry and Grains.} The levels of the incoming signal and of the
+grains, in dB. With Dry at minimum ($-\infty$) you hear only the grains,
+useful when Grains is on a send. The sum then goes through the safety
+limiter.
+
+\textbf{Freeze.} Stops the recording of the buffer.
+
+\textbf{Start, Start quantize, Reference.} When the grains can start and
+where the times are counted from, as described above.
+
+All parameters can be automated in Ableton. The three rows of Pattern mode
+are not parameters but are saved with the project.
+
+\textbf{Names in Ableton.} Since 0.4 the names Ableton shows in the
+parameter view and in automations are at most 14 characters long, so they
+are not cut. Where they do not fit they are shortened, always with the
+same abbreviations in all the plugins.
+
+\textbf{Order in Ableton.} Since 0.4 the parameters appear in Ableton in
+the order of the interface, from top to bottom and from left to right:
+Mode, Density, Legato, Size, Shape, Position, Pitch, Direction,
+Randomness, Dry, Grains, Freeze, Start, Start quantize and Reference.
+Density and Legato sit in the same place in the interface, one in Cloud
+and the other in Pattern: Density comes first. Each parameter's
+identifier is its position in the list: 0, 1, 2 and so on, with Bypass at
+the end. Ableton saves automations and mappings with this number, which is
+why a new parameter, in a future version, will always go at the end of the
+list and no parameter will be removed. With Configure you still choose
+which parameters to show.
+
+\section{The presets}
+
+The presets are chosen from the Preset menu at the top right, divided into
+six groups: Basic, Rock, Clouds, Clicks and pulses, Pitches, Reverse.
+There are thirty-one.
+
+A preset sets the sound of the grains: mode, density, legato, size, shape,
+position, pitch, direction, randomness and the three rows of times,
+pitches and positions. The Cloud mode presets restore the starting rows,
+which do not count in Cloud. A preset does not touch Dry, Grains, Freeze,
+Start, Start quantize and Reference, because they depend on how you use
+the plugin in the track. Every parameter that changes reaches Ableton as
+if you had turned its knob: Ableton's parameter view shows the new values
+at once.
+
+The name of the chosen preset is saved with the project. When you reopen
+the project the preset is not applied again: the saved values and rows
+apply, including those you changed by hand after choosing it. The menu
+shows the name of the last preset chosen even if you then changed
+something. A project saved before 0.5 shows the English name of the
+preset. The presets are not visible to Ableton as programs, so Ableton
+cannot change them on its own. A preset you like, even modified, can be
+saved as an Ableton preset with the device's save button.
+
+The levels were checked with Dry at 0\,dB and Grains at $-3$\,dB, the
+starting values, and with an input at $-9$\,dBFS peak: a rhythm guitar, a
+synthetic voice, drums and a pure sine. No preset goes above $-4$\,dBFS,
+so the safety limiter does not step in. On drums many presets stay at the
+input peak, because the grains sit under the hits. The processor load
+stays low: the heaviest preset, with an 8-second mix, uses about 3\% of
+one core of the test machine, also in presets with many grains transposed
+up such as High cloud and Swarm.
+
+For songs with drums and guitars: the Rock group has the sixteenth
+stutter, the octave over the guitars, the end-of-bar roll and the fifths;
+Clouds works in Cloud mode, with small grains and thin halos in the manner
+of Alva Noto; Clicks and pulses uses grains of a few milliseconds as
+clicks and regular pulses, like the one every 250\,ms of Eighth pulses;
+Pitches makes arpeggios and scales with the grains; Reverse rewinds the
+sound. Randomness is used only in the Cloud mode presets: the Pattern
+presets always sound the same. In the tables the middle column gives the
+mode, the grain size and, in Cloud, the density.
+
+\subsection{Basic}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{8.0cm}}
+Preset & Mode and grains & What it does \\
+\hline
+Initial & Pattern, 80\,ms & the starting values: 80 ms grains in a 2 1 1 2r 2s rhythm, in octave and fifth \\
+Granular echo & Pattern, 120\,ms & on every beat a 120 ms grain taken one beat back: an echo made of grains \\
+Eighth octaves & Pattern, 90\,ms & on every eighth a grain an octave up, in unison or an octave down \\
+Triplets in fourths & Pattern, 60\,ms & 60 ms grains in triplet eighths on root, fourth and fifth \\
+Long legato grains & Pattern, 400\,ms, legato & legato half-bar grains taken one bar back: the past flowing underneath \\
+\end{longtable}
+
+\subsection{Rock}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{8.0cm}}
+Preset & Mode and grains & What it does \\
+\hline
+Sixteenth stutter & Pattern, 70\,ms & on every sixteenth a sharp 70 ms grain taken one sixteenth back \\
+Octave over the guitars & Pattern, 60\,ms & sharp grains an octave up on every sixteenth: a shimmering guitar \\
+Final roll & Pattern, 30\,ms & three full beats, then the last beat breaks into thirty-second grains \\
+Dotted eighth & Pattern, 120\,ms, legato & legato grains in 3 3 2, in unison and an octave up: the riff takes on a dotted feel \\
+Power fifths & Pattern, 150\,ms, legato & legato eighth grains a fifth up and a fourth down: a power chord made of grains \\
+Offbeat reverse & Pattern, 150\,ms & on the offbeat of every beat a reversed 150 ms grain, taken an eighth back \\
+\end{longtable}
+
+\subsection{Clouds}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{8.0cm}}
+Preset & Mode and grains & What it does \\
+\hline
+Thin cloud & Cloud, 12/s, 40\,ms & twelve 40 ms grains per second, 200 ms back, little randomness: a light halo \\
+High cloud & Cloud, 30/s, 25\,ms & small grains an octave up, thirty per second: a high veil over the sound \\
+Dust & Cloud, 60/s, 6\,ms & sixty sharp 6 ms grains per second: a rain of clicks taken from the sound \\
+Long fog & Cloud, 8/s, 400\,ms & 400 ms grains taken a second and a half back, eight per second: a slow trail \\
+Reverse cloud & Cloud, 15/s, 200\,ms & reversed 200 ms grains, 800 ms back: the sound goes backwards in a cloud \\
+Swarm & Cloud, 100/s, 15\,ms & a hundred 15 ms grains per second two octaves up, lots of randomness: a dense high swarm \\
+\end{longtable}
+
+\subsection{Clicks and pulses}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{8.0cm}}
+Preset & Mode and grains & What it does \\
+\hline
+Sixteenth clicks & Pattern, 5\,ms & on every sixteenth a sharp 5 ms grain: a row of clicks taken from the sound \\
+Eighth pulses & Pattern, 5\,ms & on every eighth, that is every 250 ms at 120 bpm, a 5 ms grain three octaves up: a high beat \\
+Pulse in three & Pattern, 30\,ms & sharp 30 ms grains every three sixteenths, an octave down, in unison and an octave up: a three against four \\
+Thirty-seconds & Pattern, 12\,ms & 12 ms grains on every thirty-second, taken a little further back each time \\
+Shifted pulse & Pattern, 40\,ms & 40 ms grains in 3 3 3 3 2 2, an octave down and a fifth up: a limping dark beat \\
+\end{longtable}
+
+\subsection{Pitches}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{8.0cm}}
+Preset & Mode and grains & What it does \\
+\hline
+Minor arpeggio & Pattern, 60\,ms, legato & on every sixteenth a legato grain on the notes of a minor seventh chord, up and down \\
+Falling scale & Pattern, 70\,ms & eight sixteenth grains descending a minor scale, from the octave to the root \\
+Cluster & Pattern, 120\,ms, legato & eighth grains a semitone up and down: a cluster of close notes \\
+Grain bass & Pattern, 300\,ms, legato & legato quarter grains one and two octaves down: a bass taken from the sound \\
+Rising fourths & Pattern, 50\,ms & sixteenth-triplet grains rising fourth by fourth \\
+\end{longtable}
+
+\subsection{Reverse}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{8.0cm}}
+Preset & Mode and grains & What it does \\
+\hline
+Long reverse & Pattern, 500\,ms & a reversed 500 ms grain every half bar, taken half a bar back \\
+Sixteenth reverse & Pattern, 120\,ms & on every sixteenth a reversed 120 ms grain: the sound rewinds \\
+Back and forth & Pattern, 80\,ms & on every sixteenth a forward grain an octave down and a reversed one an octave up \\
+Octave reverse & Pattern, 250\,ms & on every beat a reversed 250 ms grain an octave up, taken one beat back \\
+\end{longtable}
+
+\section{The drawing}
+
+At the bottom there is the buffer of the last 8 seconds as a waveform,
+from the oldest on the left to the most recent on the right. The orange
+lines show where the grains are reading at that moment. When the buffer
+is frozen the label says so and the waveform stays still. The same label
+says when the grains are waiting for the start or when Start is off.
+
+In Pattern mode, under the buffer, there is the sequence of grains over
+time. Each grain is a small bar as tall as its pitch, blue if it goes
+forward and orange with a triangle if it goes backward. Rests are empty
+boxes. The drawing shows as many time cycles as needed for the three rows
+to line up again, at most 64 grains.
+
+\section{Tempo}
+
+Pattern mode follows Ableton's tempo, also during an automation ramp. With
+the transport stopped it keeps playing on an internal clock at the
+project's BPM, so you can try sounds without starting playback. When the
+transport jumps, for a loop or a repositioning, the grid realigns to the
+new position without starting extra grains.
+
+\section{Examples}
+
+\begin{itemize}
+\tightlist
+\item
+  Cloud, Density 30, Size 140 ms, soft shape, Position 350 ms, Randomness
+  35\%: the guitar melts into a carpet in which the notes fade into one
+  another.
+\item
+  Cloud on a chord, then Freeze: the chord stays suspended while you play
+  something else on top.
+\item
+  Pattern with \texttt{1\ 1\ 2r\ 1s\ 1\ 2}, pitches
+  \texttt{0\ 12\ 7\ -5}, positions \texttt{0\ 2\ 1}, sharp shape, 90 ms: a
+  rhythmic phrase made of fragments of your guitar, changing pitch at
+  every grain and repeating in full every 60 grains.
+\item
+  Pattern with \texttt{2}, pitches \texttt{0\ 7\ 12\ 5}, Legato, Dry at
+  minimum: the audio arpeggiator.
+\item
+  Pattern with \texttt{4r}, Size 500 ms: every beat a half-second piece
+  reversed.
+\end{itemize}
+
+\section{Known limits}
+
+\begin{itemize}
+\tightlist
+\item
+  No pan: all grains are in the same position as the incoming signal.
+\item
+  At most 64 grains play together. With very high density and sizes the
+  extra grains are skipped.
+\item
+  The anti-aliasing filter has a cost: a grain transposed up needs about
+  three times the computation of a non-transposed grain. With 64 grains
+  all transposed up, the worst case, the plugin weighs on the processor
+  accordingly.
+\item
+  Passing between a non-transposed grain and one transposed just slightly
+  up changes the way of reading. The difference concerns only the highest
+  frequencies, above about 19\,kHz.
+\item
+  The grid of Pattern mode is counted from the start of the song and not
+  from the start of the bar, so with a time signature change the grains
+  stay on the sixteenth grid but not on the start of the bar.
+\item
+  The buffer is 8 seconds. Further positions are brought closer just
+  enough to stay inside the buffer.
+\item
+  Even with Position at 0 a grain starts at least 4 samples back, a
+  fraction of a millisecond.
+\item
+  Without quantization switching Start on is as precise as Ableton's
+  audio block, that is a few milliseconds.
+\item
+  The presets are only in the plugin's menu: to have them in Ableton's
+  browser, save an Ableton preset.
+\item
+  A parameter added in a future version will appear at the end of
+  Ableton's parameter view, not next to its neighbours.
+\end{itemize}
+
+\end{document}

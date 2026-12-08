@@ -1,0 +1,657 @@
+% Manuale di Echo (fino al 7/12/2026 "Eco"), versione interna 0.4. Si compila con:  pdflatex echo.tex  (due volte, per l'indice).
+\documentclass[11pt,a4paper]{article}
+\usepackage{stile}
+\usepackage{amsmath}
+\newunicodechar{½}{\ensuremath{\tfrac{1}{2}}}
+\newunicodechar{⅓}{\ensuremath{\tfrac{1}{3}}}
+\newunicodechar{⅔}{\ensuremath{\tfrac{2}{3}}}
+\newunicodechar{⅙}{\ensuremath{\tfrac{1}{6}}}
+\newunicodechar{⅚}{\ensuremath{\tfrac{5}{6}}}
+\manuale{Echo}{0.4}
+\begin{document}
+\maketitle
+\tableofcontents
+\bigskip
+
+Echo is a tape echo. The sound is written onto a moving tape and three
+heads read it back later. Head 1 reads after the Time, head 2 after twice
+the Time, head 3 after three times. Each head is switched on by itself and
+the combinations give different rhythms. The tape has its own character:
+its speed wavers a little, and it gets dirtier and darker at every repeat.
+
+Feedback goes up to 120\%. Above 100\% the repeats grow up to a soft
+limiter and stay there. It is the classic self-oscillation of tape
+echoes, always under control. Just go back below 100\% and it calms down
+by itself. An optional row of times and heads changes the active heads
+over the course of the bar.
+
+In Ableton the plugin is called just ``Echo'', with no number, in the
+manufacturer folder Gianluca Mastrantonio. Name, files
+(\texttt{Echo.vst3} and \texttt{Echo.component}) and code
+(\texttt{Ecgm}) stay fixed: every build replaces the installed one and
+all projects use the latest. This manual describes internal version 0.4,
+which is shown in small type in the interface together with the build
+date. What is new compared with earlier versions is in the section
+Versions. The builds, with version, date and sources, are in
+\texttt{vst/compilati/Echo/} (those up to 0.3 in
+\texttt{vst/compilati/Eco/}): to go back to one of them, copy its
+\texttt{.vst3} and \texttt{.component} into the Mac's plugin folders.
+
+\section{How it works}
+
+\subsection{The tape and the heads}
+
+The tape has one record head and three read heads at equal distances.
+The three heads therefore read after 1, 2 and 3 times the Time. With the
+Time at 3/16 the heads read at 3/16, 6/16 and 9/16. With the Time at 100
+ms they read at 100, 200 and 300 ms.
+
+The ratio 1 : 2 : 3 is the idealised Space Echo. In the real Roland
+RE-201 the heads read at about 1 : 1.9 : 2.75. For example the manual of
+the UAD model gives 69, 131 and 189 ms at the highest speed. Here it is
+rounded to 1 : 2 : 3. So with the Time in sixteenths all three heads fall
+on the song's grid.
+
+Each active head comes out at full level. With two heads on, two repeats
+come out, with three, three come out. The tape reading is interpolated,
+so the Time can also be a fraction of a sample. When the Time is a whole
+number of samples the delay is exact.
+
+\subsection{The feedback loop}
+
+At every sample the tape records the input plus a part of what the active
+heads are reading. Each repeat therefore goes back onto the tape and comes
+out once more. The diagram is this.
+
+\begin{verbatim}
+input -----+--> tone --> saturation --> limiter --> TAPE
+           |                                          |
+           +---- feedback x average of the active <---+
+                 heads, high-pass at 40 Hz            |
+                                                      v
+output = dry x (1 - mix) + sum of the heads x mix
+         then Volume and safety limiter
+\end{verbatim}
+
+The return is the average of the active heads, not the sum. With a single
+head and feedback at 50\% each repeat is 6 dB below the previous one.
+With more heads the 50\% is split among the heads. This way 100\% stays
+the threshold of self-oscillation with any combination. In the real
+machine, on the other hand, more heads give more feedback.
+
+In the return there is a fixed high-pass at 40 Hz. It removes DC and the
+deepest lows, which would otherwise build up pass after pass.
+
+\subsection{Tone}
+
+Tone is a one-pole low-pass on the sound going onto the tape. It is set
+from 1 to 20 kHz. At the top of its range the tone is \emph{open} and the
+filter is not there. Each repeat goes back onto the tape and through the
+filter again. The first repeat goes through once, the second twice, and
+so on. The sound gets darker at every pass.
+
+In the test with tone at 3 kHz and feedback at 90\% the spectral centroid
+falls from 5030 Hz in the first repeat to 2100, 1380, 1110 Hz and then
+down to 760 Hz in the eighth. The lower the tone, the sooner the repeats
+die out, because the filter removes energy at every pass.
+
+\subsection{Saturation}
+
+Saturation comes after the tone, always inside the loop. The curve is
+\[ y = \frac{\tanh(g\,x)}{g}, \qquad g = 6 \times \text{saturation}. \]
+Small sounds pass unchanged. Large sounds are squashed towards the ceiling
+$1/g$. At 100\% the ceiling is 0.17, that is $-15.6$ dBFS. The curve is
+symmetric and adds only odd harmonics.
+
+On a sine at $-6$ dBFS the third harmonic comes out at $-27.7$ dB with
+25\%, at $-18.4$ dB with 50\% and at $-12.6$ dB with 100\%. Each repeat
+goes through the saturation once more and gets dirtier. With saturation at
+50\% and feedback at 90\% the third harmonic rises from $-21.1$ dB in the
+first repeat to $-18.2$, $-16.9$ and $-16.2$ dB in the next three.
+
+\subsection{Above 100\%}
+
+After the saturation there is a soft limiter, always on. Below $-1$ dBFS
+it does nothing. Above, it bends the curve towards 0 dBFS and never lets
+it go beyond. On the tape, then, the sound never goes above 0 dBFS.
+
+With feedback above 100\% every pass is louder than the previous one. The
+sound grows until saturation and limiter hold it back just enough. Then it
+stays at that level and runs on its own, even without input. The level
+depends on saturation and tone. In tests at 120\% with saturation at 25\%
+and tone at 4 kHz the sound stays at $-15.2$ dB for tens of seconds, with
+a difference of 0.02 dB between two 10-second windows. Without saturation
+and with the tone open it stays at the limiter's ceiling.
+
+Bringing the feedback back to 60\% the self-oscillation dies out. After 20
+seconds it is below $-400$ dB in all cases tested.
+
+\subsection{Wow and flutter}
+
+Wow and flutter are variations in tape speed. They are heard as a
+wavering pitch. Wow is slow, at 0.5 Hz. Flutter is fast, at 6.5 Hz. All
+three heads waver together.
+
+\begin{center}
+\small
+\begin{tabular}{lrr}
+Wow and flutter & max deviation & in cents \\ \hline
+20\% & 0.24\% & 4.2 \\
+50\% & 0.60\% & 10.4 \\
+100\% & 1.20\% & 20.7 \\
+\end{tabular}
+\end{center}
+
+At 100\% wow moves the pitch by at most 1\% and flutter by 0.2\%. The
+tape reading moves at most 3.2 ms back and forth. Each repeat goes back
+onto the tape and carries the wavering with it: distant repeats waver
+more.
+
+With \textbf{Randomness} at 0 the two oscillations are regular sines.
+Going up, a growing part becomes a smooth random path. The maximum
+deviation stays the same. At 100\% randomness the pitch goes anywhere
+within that limit with no recognisable rhythm. The random path restarts
+the same at every reset of the plugin. It does not restart at every
+Start, because a jump of the reading would click.
+
+\subsection{Time changes}
+
+When the Time changes a little, the tape changes speed as in a real
+machine. The reading slides towards the new time with a double 50 ms
+smoothing and the repeats go up or down in pitch for a moment. There are
+no steps. The reading never moves more than 0.1 samples per sample. So the
+pitch of the repeats stays between 0.7 and 1.3 times the right one,
+never reading backwards.
+
+A jump beyond 25\% does not slide. For example 3/16 becoming 8/16, or the
+switch between milliseconds and sixteenths. In these cases the heads move
+to the new time with a 50 ms crossfade. The song's tempo changes follow
+this rule too. An Ableton ramp slides, a sharp jump crossfades.
+
+\subsection{Safety limiter}
+
+At the end of the chain there is a limiter that is always on, as in
+Vowels. It cannot be switched off. When a peak exceeds $-1$ dBFS it lowers
+the whole output at once by as much as needed. Then it comes back up in
+about 100 ms. The two channels go down together, so the stereo image does
+not move. Below $-1$ dBFS it does nothing and the sound comes out
+identical. It adds no latency. In any case the output never exceeds 0
+dBFS. The limiter is a protection, not an effect. If you hear it working
+often, lower the Volume or the Mix.
+
+\section{The controls}
+
+\begin{description}
+\item[Time in] \emph{Milliseconds} or \emph{Sixteenths}, at the start
+  Sixteenths. The control that does not apply appears darker.
+\item[Time in ms] the time of head 1, from 20 to 2000 ms, at the start
+  375 ms. Head 3 therefore reaches up to 6 seconds.
+\item[Time in sixteenths] the time of head 1 on the song's grid. The
+  values are ½, ⅔ (1t), 1, $1\tfrac{1}{3}$ (2t), $1\tfrac{1}{2}$, 2,
+  $2\tfrac{2}{3}$ (4t), 3, 4, $5\tfrac{1}{3}$ (8t), 6, 8, 12 and 16
+  sixteenths. At the start 3/16, the dotted eighth.
+\item[Head 1, 2, 3] on or off. At the start only head 1 is on. Switching
+  on and off takes 5 ms, without clicks.
+\item[Feedback] from 0 to 120\%, at the start 40\%.
+\item[Wow and flutter] from 0 to 100\%, at the start 15\%.
+\item[Randomness] of wow and flutter, from 0 to 100\%, at the start 0.
+\item[Saturation] from 0 to 100\%, at the start 25\%.
+\item[Tone] from 1 kHz to \emph{open} (20 kHz), at the start 4 kHz.
+\item[Mix] between dry and echo, from 0 to 100\%, at the start 30\%. At 0
+  only the dry signal comes out, at 100\% only the repeats. Halfway both
+  come out at $-6$ dB.
+\item[Volume] the volume of the whole output, from $-24$ to $+12$ dB, at
+  the start 0 dB.
+\item[Start, Start quantize, Reference] described further on.
+\end{description}
+
+Feedback, saturation, mix, volume and wow move smoothed over 20 ms. All
+the controls above can be automated. The two rows are saved in the
+project but cannot be automated.
+
+\section{Parameters in Ableton}
+
+\textbf{Preset}, at the top in the middle: Initial restores all the
+starting values, the others are described in the section The presets. A
+preset changes the time, the heads, the feedback, wow and flutter, the
+randomness, the saturation, the tone and the two rows of times and heads.
+It leaves Mix, Volume and Start as they are. The name of the chosen preset
+is saved with the project, together with the values.
+
+\textbf{Names in Ableton.} Since 0.3 the names Ableton shows in the
+parameter view and in automations are at most 14 characters long, so they
+are not cut. Where they do not fit they are shortened, always with the
+same abbreviations in all the plugins: Time in /16 for Time in
+sixteenths, Wow/flutter for Wow and flutter. The other names stay whole.
+
+\textbf{Order in Ableton.} Since 0.3 the parameters appear in Ableton in
+the order of the interface, from top to bottom and from left to right:
+Time in, Time in ms, Time in /16, Head 1, Head 2, Head 3, Feedback, then
+the tape row with Wow/flutter, Randomness, Saturation and Tone, then
+the output row with Mix, Volume, Start, Start quantize and Reference. Each
+parameter's identifier is its position in the list: 0, 1, 2 and so on,
+with Bypass at the end. Ableton saves automations and mappings with this
+number, which is why a new parameter, in a future version, will always go
+at the end of the list and no parameter will be removed. With Configure
+you still choose which parameters to show.
+
+\section{Slapback}
+
+Slapback is a single close repeat, the sound of rockabilly and of many
+1950s vocals. You get it with a single head and feedback at 0. Typical
+Time values go from 80 to 150 ms. Below 80 ms the repeat merges with the
+original and thickens the sound. Above 150 ms it starts to be heard as a
+separate echo.
+
+\begin{verbatim}
+Time in ms       110 ms for guitar, 90 ms for voice
+Head             only 1
+Feedback         0
+Mix              from 25 to 35%
+Tone             from 4 to 6 kHz
+Saturation       a little, for example 20%
+\end{verbatim}
+
+With feedback at 0 a single repeat comes out. In the test at 80, 120 and
+150 ms, after twice the Time the output is exactly zero.
+
+\section{Head combinations}
+
+With several heads on the repeats cross each other. Each repeat that goes
+back onto the tape is read again by all the active heads. So repeats also
+appear at points where no head reads by itself. The table gives the level
+of the first six repeats, with feedback at 50\%, tone open and saturation
+at 0. The columns are the multiples of the Time. A dot means no repeat,
+0 dB is the level of a single head.
+
+\begin{center}
+\small
+\begin{tabular}{lrrrrrr}
+heads & 1 & 2 & 3 & 4 & 5 & 6 \\ \hline
+1 & 0 & $-6.0$ & $-12.0$ & $-18.1$ & $-24.1$ & $-30.1$ \\
+2 & . & 0 & . & $-6.0$ & . & $-12.0$ \\
+3 & . & . & 0 & . & . & $-6.0$ \\
+1+2 & 0 & $+1.9$ & $-5.0$ & $-6.9$ & $-11.9$ & $-15.1$ \\
+1+3 & 0 & $-12.0$ & $+0.5$ & $-5.8$ & $-14.4$ & $-10.1$ \\
+2+3 & . & 0 & 0 & $-12.0$ & $-6.0$ & $-10.1$ \\
+1+2+3 & 0 & $+1.3$ & $+2.7$ & $-4.6$ & $-5.7$ & $-7.7$ \\
+\end{tabular}
+\end{center}
+
+Some examples with the Time at 2/16, that is an eighth.
+
+\begin{description}
+\item[1] regular eighths dying out slowly.
+\item[2] quarters.
+\item[3] three eighths, that is a dotted quarter: the repeats slide
+  against the bar.
+\item[1+3] a strong eighth, a gap, a strong dotted quarter, then an
+  irregular tail. It is the most rhythmic combination.
+\item[2+3] the first repeat arrives after a quarter, the second right
+  after the next eighth. The rhythm limps.
+\item[1+2+3] the repeats add up and grow over the first three Times. The
+  sound becomes a dense cloud.
+\end{description}
+
+\section{The heads row}
+
+The heads row is optional. It changes the active heads over the course of
+the bar, in time with the song. It is written in two fields.
+
+\begin{description}
+\item[Times] the length of each step in sixteenths, with the notation
+  shared by all the pattern plugins.
+\item[Heads] which heads play in each step.
+\end{description}
+
+\subsection{Times}
+
+\begin{description}
+\item[numbers] sixteenths: \texttt{4} is a beat in 4/4, \texttt{2} an
+  eighth, \texttt{1} a sixteenth;
+\item[fractions] \texttt{1/2} is a thirty-second;
+\item[\texttt{t}] triplet: \texttt{2t} is two sixteenths as a triplet,
+  that is $1\tfrac{1}{3}$ of a sixteenth;
+\item[\texttt{s}] no head: the step lasts but all heads are silent.
+\end{description}
+
+Steps go from 1/8 to 64 sixteenths, at most 64 steps. Spaces, commas and
+semicolons separate the values.
+
+\subsection{Heads}
+
+\begin{description}
+\item[\texttt{1}, \texttt{2}, \texttt{3}] the head playing in the step;
+\item[\texttt{+}] several heads together: \texttt{1+3} switches on 1 and
+  3;
+\item[\texttt{s}] no head.
+\end{description}
+
+At most 64 entries. At every times step that is not an \texttt{s} the
+heads of the next entry play. The two rows repeat on their own. If they
+have different lengths they drift and restart together after a common
+cycle. The plugin works it out and writes it, for example ``the two rows
+restart together every 96/16''.
+
+\begin{verbatim}
+Times    4 4 4 4        Heads  1 1+3 s 2
+         one step per beat: 1, then 1 and 3, then nothing, then 2
+
+Times    3 3 2          Heads  1 2
+         three steps and two entries: 1 2 1, then 2 1 2, common cycle 16/16
+
+Times    4 4s           Heads  (empty)
+         in the first beat the switches apply,
+         in the second all heads are silent
+\end{verbatim}
+
+The heads chosen by the row apply both to the output and to the return, as
+in the real machine. In an \texttt{s} step, then, nothing comes out and
+only the input goes onto the tape. The repeats are cut in rhythm. Each
+head change takes 5 ms and starts at the exact sample of the step.
+
+When the times row is empty the switches of the three heads apply. When
+the times row is written and the heads row is empty, at every step that is
+not an \texttt{s} the switches apply. The heads row without the times row
+is not used and the plugin says so.
+
+\subsection{Reminder and translation}
+
+Under each field there is a fixed reminder of the valid symbols. Below
+that is the translation of what the plugin has understood, word by word.
+For example \texttt{2t} becomes ``step $1\tfrac{1}{3}$/16'' and
+\texttt{1+3} becomes ``heads 1 and 3''. Invalid words are written in red
+with the reason: ``head 4 does not exist, use 1, 2 or 3'', ``for several
+heads together use +, for example 1+3'', ``r (reverse) is not used in
+Echo''. Lengths and sums are always in sixteenths as mixed numbers, for
+example ``$6\tfrac{1}{2}$/16''.
+
+A field is applied with Enter or by leaving the field. Invalid words are
+ignored and the rest applies. If nothing valid is left the previous row
+stays and the text turns red. Under the two fields a line summarises what
+the plugin is using now.
+
+\section{Start}
+
+Start decides when the sound starts going onto the tape, as in all the
+pattern plugins.
+
+\begin{description}
+\item[Start] off closes the tape input in 5 ms. The repeats already on the
+  tape die out by themselves. If the feedback is above 90\% it drops to
+  90\%, so the self-oscillation dies out too. The dry signal passes whole,
+  at full level, whatever the Mix. At the start it is on.
+\item[Start quantize] none, 1/16 or 1 bar. Switching on is snapped to the
+  next subdivision of the song. So the sound goes onto the tape in time
+  even if the automation line does not fall exactly on the grid. The
+  starting value is 1/16.
+\item[Reference] with \emph{Song} the heads row is counted from the start
+  of the song. With \emph{Start} the row begins at the moment Start is
+  switched on. The starting value is Song.
+\end{description}
+
+When the transport is stopped the plugin keeps running on an internal
+clock, at the song's tempo. So you can try the sound without starting
+Ableton.
+
+\section{The drawing}
+
+In the middle there is the tape running to the right. On the left the
+record head R, then the three read heads at their distances. Active heads
+are orange. Above each head there is its time, in sixteenths or as a
+multiple of the Time, and in milliseconds. The marks on the tape move at
+the real speed: a mark goes from the record head to head 1 in one Time.
+The caption says whether the active heads come from the switches or from
+the row.
+
+On the right there is the feedback from 0 to 120\%, with the 100\% mark
+and the red self-oscillation zone. Below there is the level on the tape.
+A sentence says what is happening: how many dB each pass loses, or that
+the repeats are growing, or that the sound is self-oscillating.
+
+At the bottom there is the heads row over time. Three lanes, one per head,
+show the common cycle of the two rows, at most 64/16. Active steps are
+solid, \texttt{s} steps are empty. The vertical line is the current
+position.
+
+\section{The presets}
+
+The presets are chosen from the Preset menu at the top, divided into six
+groups: Basic, Slap and singles, Rock, Polyrhythms, Tape, Glitches and
+pulses. There are thirty-two.
+
+A preset sets the sound: the time, in milliseconds or sixteenths, the
+three heads, the feedback, wow and flutter, the randomness, the
+saturation, the tone and the two rows of times and heads. Rows the preset
+does not use go back to empty, as at the start, and then the head switches
+apply. It does not touch Mix, Volume, Start, Start quantize and Reference,
+because they depend on how you use the plugin in the track. Every
+parameter that changes reaches Ableton as if you had turned its knob:
+Ableton's parameter view shows the new values at once.
+
+The name of the chosen preset is saved with the project. When you reopen
+the project the preset is not applied again: the saved values and rows
+apply, including those you changed by hand after choosing it. The menu
+shows the name of the last preset chosen even if you then changed
+something. A project saved before 0.4 shows the English name of the
+preset. The presets are not visible to Ableton as programs, so Ableton
+cannot change them on its own. A preset you like, even modified, can be
+saved as an Ableton preset with the device's save button.
+
+The levels were checked with the starting mix, 30\%, and with an input at
+$-9$\,dBFS peak: a clean guitar, a synthetic voice, drums and a pure sine.
+On these four sounds no preset goes above $-3$\,dBFS, and the loudest,
+Comb, reaches $-5.8$\,dBFS. With the mix at 30\% the repeats stay behind
+the original: if you want them up front raise the Mix, the safety limiter
+keeps the output below 0\,dBFS anyway.
+
+For songs with drums and guitars: the Rock group has the dotted eighth of
+the rhythm guitar, the gallop and the heavy triplets; Slap and singles
+widens voice and guitar with a single repeat; Polyrhythms uses the rows to
+put the heads against the bar; Tape dirties the repeats and makes them
+waver up to self-oscillation; Glitches and pulses turns the echo into
+metallic trails, regular pulses and clicks, in the manner of Alva Noto. In
+the tables the middle column summarises the time of head 1, the active
+heads and the feedback.
+
+\subsection{Basic}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{8.3cm}}
+Preset & Time, heads, feedback & What it does \\
+\hline
+Initial & 3/16, 1, 40\% & the starting values: dotted eighth, one head, feedback at 40\% \\
+Eighth & 2/16, 1, 35\% & a repeat on every eighth, bright, dying out in a few bars \\
+Quarter & 4/16, 1, 40\% & a repeat on every beat, with the starting tape colour \\
+Quarter triplet & 2⅔/16, 1, 35\% & quarter-triplet repeats over a song in four: the rhythm sways \\
+Distant half note & 8/16, 1, 45\% & repeats on every half note, dark, coming back from afar \\
+Three heads & 2/16, 1+2+3, 30\% & eighth, quarter and dotted quarter together: a dense, full echo \\
+\end{longtable}
+
+\subsection{Slap and singles}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{8.3cm}}
+Preset & Time, heads, feedback & What it does \\
+\hline
+Slapback & 110 ms, 1, 0\% & a single repeat at 110 ms, warm: the rockabilly voice or guitar \\
+Tight slap & 70 ms, 1, 0\% & one repeat at 70 ms, bright: widens without being heard as an echo \\
+Doubling & 32 ms, 1, 0\% & 32 ms with lots of wow: the sound doubles like a second take \\
+Single echo & 4/16, 1, 0\% & a single repeat after a beat, no tail \\
+Two echoes & 3/16, 1+2, 0\% & two repeats, after a dotted eighth and after a dotted quarter, then stop \\
+Bar echo & 16/16, 1, 0\% & the phrase comes back once, one bar later, darkened \\
+\end{longtable}
+
+\subsection{Rock}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{8.3cm}}
+Preset & Time, heads, feedback & What it does \\
+\hline
+Rock dotted eighth & 3/16, 1+2, 40\% & dotted eighth with two heads and high saturation: the rhythm guitar doubles the notes \\
+Dotted heads 1 and 3 & 3/16, 1+3, 40\% & heads 1 and 3: repeats at 3/16 and 9/16 interlocking with the drums \\
+Gallop & 1/16, 2+3, 25\% & heads 2 and 3 at one sixteenth: two close repeats, like a gallop \\
+Rolling sixteenths & 1/16, 1, 65\% & one sixteenth with high feedback: every note rolls into a dark trail \\
+Heavy triplets & 2⅔/16, 1+2, 35\% & quarter triplet with two heads and saturation: a riff becomes a gallop ride \\
+\end{longtable}
+
+\subsection{Polyrhythms}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{8.3cm}}
+Preset & Time, heads, feedback & What it does \\
+\hline
+Three against four & 3/16, 1, 30\% & row 3 3 3 3 4: heads 1 and 2 alternate in groups of three sixteenths \\
+Five and six & 4/16, 1, 35\% & row 5 5 6 on the quarter: the bar splits into three unequal parts \\
+Clave & 2/16, 1, 30\% & row 3 3 4 2 4 on the eighth: the repeats follow a clave \\
+Heads in turn & 3/16, 1, 35\% & one step every beat and three head entries: the cycle lasts three beats over a bar in four \\
+Breath & 4/16, 1, 40\% & two beats with the heads and a half note without: the echo comes in and stops \\
+\end{longtable}
+
+\subsection{Tape}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{8.3cm}}
+Preset & Time, heads, feedback & What it does \\
+\hline
+Worn tape & 4/16, 1, 55\% & lots of wow, randomness and saturation: an old wobbling tape \\
+Cassette & 280 ms, 1, 40\% & 280 ms with wow at max: the repeats go out of tune like a cassette \\
+Dark and distant & 6/16, 1+2, 70\% & dotted quarter with two heads and the tone at 1.2 kHz: the repeats get lost in the dark \\
+Saturated & 2/16, 1, 50\% & eighth with saturation at 85\%: every pass gets a little dirtier \\
+Self-oscillation & 3/16, 1, 105\% & feedback at 105\%: the tape runs on its own, held by the limiter \\
+\end{longtable}
+
+\subsection{Glitches and pulses}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{8.3cm}}
+Preset & Time, heads, feedback & What it does \\
+\hline
+Metallic thirty-seconds & ½/16, 1, 70\% & a thirty-second with no filter and no wow: a precise metallic trail \\
+250 ms pulse & 250 ms, 1, 50\% & 250 ms clean and regular, off the song's grid \\
+Comb & 23 ms, 1, 85\% & 23 ms with feedback at 85\%: the echo becomes a pitch, like a comb filter \\
+Click grid & 1/16, 1, 20\% & sixteenth with a dense row of heads and rests: the hits become scattered clicks \\
+Stammer & ½/16, 1, 30\% & thirty-second on only in the first steps of the bar: the attack stammers \\
+\end{longtable}
+
+\section{Tests}
+
+The figures come from the engine tests and from the test host, at 48 kHz.
+
+\begin{itemize}
+\item Delays: with the Time at 100 ms an impulse comes out at samples
+  4800, 9600 and 14400 with the exact level and zero elsewhere. With 3/16
+  at 120 bpm it comes out at 18000, 36000 and 54000. With
+  $1\tfrac{1}{3}$/16 at 100 bpm at 9600, 19200 and 28800. At 44.1 kHz with
+  50 ms at 2205 and 6615. Through VST3 the delays are the same with the
+  transport running and stopped.
+\item Tempo ramp from 120 to 96 bpm and back in 4 seconds: the second and
+  third derivatives of the output stay within what the 3.9\% pitch shift
+  requires. Without the smoothing the third derivative would grow over
+  20000 times. After the ramp the Time is exact to a millionth of a
+  sample. The jump from 3/16 to 8/16 passes without clicks.
+\item Feedback at 50\%: each repeat is $-6.05$ dB below the previous one,
+  as calculated with the high-pass. With three heads at 99\% the level
+  drops by 4 dB every 10 seconds. The combinations in the table match the
+  calculation within 0.13 dB.
+\item Feedback at 120\% for 40 seconds, in three different cases: the tape
+  does not exceed 0 dBFS and the level stays still within 0.1 dB.
+\item Wow and flutter: the measured pitch deviations are those of the
+  table within 0.01\%. With randomness at 100\% the maximum deviation stays
+  below the limit and two tests give the same sound.
+\item Saturation: third and fifth harmonic at the calculated level within
+  0.01 dB. Even harmonics below $-290$ dB.
+\item Heads row: the changes start at the exact sample of the step. With
+  \texttt{3 3 2s 1/2 2t} and \texttt{1 2+3} the sequence of heads is the
+  expected one over ten steps.
+\item Start: switched on at sample 1000 with 1/16 quantization it starts
+  at sample 6000. Switched off during self-oscillation, after 14 seconds
+  the sound is below $-170$ dB. A new sound comes out identical to the
+  original.
+\item Limiter: below $-1$ dBFS it does not touch the sound. With an input
+  at $+9.5$ dBFS, Volume at $+18$ dB and three heads at 120\% the peak
+  stays at $-1.0$ dBFS.
+\item Inputs with NaN and infinities and NaN parameters: the output stays
+  finite. Thirty seconds at 44.1, 96 and 192 kHz with random parameters,
+  blocks and jumps: the output stays finite and below 0 dBFS.
+\item Presets (since 0.3): every parameter a preset changes reaches the
+  host inside a gesture, parameters that do not change are not touched,
+  every row of every preset is accepted starting from three different
+  presets, Initial restores all the starting values, a preset does not
+  touch Mix, Volume and Start. The saved state restores the preset name
+  without applying it. A 0.2 state, played by 0.2 and by 0.3 in the test
+  host with six automations, gives output identical byte for byte, even
+  after saving it again with 0.3.
+\item Order: in the test host the parameters have identifiers 0, 1, 2 and
+  so on in the order of the interface, with Bypass at the end, and no
+  programs exposed.
+\item pluginval at level 10, including Steinberg's VST3 validator: all
+  passed. The computation uses about 1.4\% of real time on the test
+  server, host included.
+\end{itemize}
+
+\section{Examples}
+
+The audio examples are synthetic, at 120 bpm and 48 kHz. The inputs peak
+at $-6$ dBFS and last 8 seconds, then there is silence to hear the tails.
+All files are normalised to $-1$ dBFS. The file names are those of the
+Italian version.
+
+\begin{verbatim}
+chitarra_originale, voce_originale, batteria_originale
+chitarra_slapback_110ms       head 1, 110 ms, feedback 0
+voce_slapback_90ms            head 1, 90 ms, feedback 0
+voce_eco_classico_3-16        3/16, feedback 45%, tone 3.5 kHz
+chitarra_eco_classico_3-16    the same values on guitar
+chitarra_testine_1_e_3_2-16   heads 1 and 3, 2/16, feedback 55%
+batteria_testine_1_2_3_1-16   three heads, 1/16, feedback 50%
+batteria_autooscillazione     feedback 70%, then 115% from 5 to 11 s,
+                              then 50%: it grows, runs on its own, calms down
+chitarra_autooscillazione     the same with heads 1 and 3
+batteria_riga_testine         times 4 4 2 2 4, heads 1 1+3 2 s 3 2+3
+voce_riga_testine             times 8 4 4, heads 1 3 s 1+2
+\end{verbatim}
+
+\section{Versions}
+
+Compared with 0.3, version 0.4 is in English. The plugin, which used to be
+called ``Eco'', is now called ``Echo'', and the whole interface is in
+English: labels, menus, parameter names in Ableton, presets, reminders and
+translations. The code \texttt{Ecgm} does not change, so Ableton
+recognises it as the same plugin: projects saved with ``Eco'' open with
+Echo and sound the same. Identifiers, order and meaning of the parameters
+do not change, nor does the sound. The name of a preset saved in Italian is
+shown with its English name. Decimals are written with a point. Before
+installing 0.4, remove the old \texttt{Eco.vst3} and
+\texttt{Eco.component} with \texttt{vst/togli\_vecchi.sh}.
+
+Compared with 0.2, version 0.3 changes these things. With the same
+settings the sound is identical to 0.2, and a project saved with 0.2 opens
+and sounds the same.
+
+\begin{itemize}
+\item Thirty-two presets in six groups, in the Preset menu at the top. The
+  presets are only in the plugin's menu and are not presented to Ableton
+  as programs.
+\item Parameter names in Ableton at most 14 characters long.
+\item Parameters in Ableton in the order of the interface, with the
+  identifier equal to the position. Automations and mappings made in
+  Ableton on 0.2 have to be redone once, because in 0.2 the identifier was
+  another number. The values saved in the project, instead, load as
+  before.
+\end{itemize}
+
+\section{Known limits}
+
+\begin{itemize}
+\item The heads are at 1 : 2 : 3 and not at 1 : 1.9 : 2.75 as in the
+  RE-201. The sound is more regular than the real machine's.
+\item The return is the average of the active heads. In the real machine
+  more heads give more feedback.
+\item With the Time in sixteenths below 40 bpm the Time is limited to 6
+  seconds for head 1.
+\item A big Time change slides slowly: the reading never moves more than
+  0.1 samples per sample. A 20\% change on a 1-second Time takes about 2
+  seconds. Beyond 25\% there is the crossfade.
+\item The safety limiter acts without look-ahead. On a peak well above
+  $-1$ dBFS it lowers the volume suddenly and that first instant can be
+  heard as a slight snap.
+\item The two rows cannot be automated.
+\item The presets are only in the plugin's menu: to have them in Ableton's
+  browser, save an Ableton preset.
+\item A parameter added in a future version will appear at the end of
+  Ableton's parameter view, not next to its neighbours.
+\item The tests were done on Linux. On the Mac it has to be checked in
+  Ableton that the heads row falls in time and that the Audio Unit passes
+  auval.
+\end{itemize}
+
+\end{document}

@@ -1,0 +1,10 @@
+# Compilazioni archiviate e cartelle da cancellare: restano solo sul Mac.
+compilati/
+_to_delete/
+_da_cancellare/
+build/
+.DS_Store
+*.aux
+*.log
+*.toc
+*.out

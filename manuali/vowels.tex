@@ -1,0 +1,493 @@
+% Manuale di Vowels (fino al 7/12/2026 "Vocali"), versione interna 0.5. Si compila con:  pdflatex vowels.tex  (due volte, per l'indice).
+\documentclass[11pt,a4paper]{article}
+\usepackage{stile}
+\usepackage{amsmath}
+\newunicodechar{½}{\ensuremath{\tfrac{1}{2}}}
+\newunicodechar{⅓}{\ensuremath{\tfrac{1}{3}}}
+\newunicodechar{⅔}{\ensuremath{\tfrac{2}{3}}}
+\manuale{Vowels}{0.5}
+\begin{document}
+\maketitle
+\tableofcontents
+\bigskip
+
+Vowels is a pattern formant filter. It puts the resonances of a sung vowel
+on the incoming sound, so a synth, a guitar, drums or a noise seem to say
+``a'', ``o'', ``i''. The vowels change in time with the song, following a
+pattern, and can pass from one to the next gliding.
+
+The pattern is made of two rows of text that repeat on their own: the
+times and the vowels. Two knobs change the character of the voice. Voice
+shifts all the formants up or down, from a man to a child and beyond.
+Sharpness decides how marked the vowels are. Latency is zero.
+
+In Ableton the plugin is called just ``Vowels'', with no number, in the
+manufacturer folder Gianluca Mastrantonio. Name, files
+(\texttt{Vowels.vst3} and \texttt{Vowels.component}) and code
+(\texttt{Vogm}) stay fixed: every build replaces the installed one and all
+projects use the latest. This manual describes internal version 0.5, which
+is shown in small type in the interface together with the build date. The
+builds, with version, date and sources, are in
+\texttt{vst/compilati/Vowels/} (those up to 0.4 in
+\texttt{vst/compilati/Vocali/}): to go back to one of them, copy its
+\texttt{.vst3} and \texttt{.component} into the Mac's plugin folders.
+
+Compared with 0.4, version 0.5 is in English. The plugin, which used to be
+called ``Vocali'', is now called ``Vowels'', and the whole interface is in
+English: labels, menus, parameter names in Ableton, presets, reminders,
+live translation and drawing. The vowels are still written \texttt{a e i o
+u}, with their Italian sound. The code \texttt{Vogm} does not change, so
+Ableton recognises it as the same plugin: projects saved with ``Vocali''
+open with Vowels and sound the same. Identifiers, order and meaning of the
+parameters do not change, nor does the sound. The name of a preset saved
+in Italian is shown with its English name. Decimals are written with a
+point. Before installing 0.5, remove the old \texttt{Vocali.vst3} and
+\texttt{Vocali.component} with \texttt{vst/togli\_vecchi.sh}.
+
+Compared with 0.3, version 0.4 changes the order of the parameters in
+Ableton, which is now that of the interface (see Order in Ableton), and
+the names, which stay within 14 characters with the abbreviations common
+to the other plugins. Each parameter's identifier is its position in the
+list, so automations and mappings made in Ableton with earlier versions
+have to be redone once, while the values saved in the project load as
+before. The sound does not change.
+
+Compared with 0.2, version 0.3 adds the Preset menu at the top right, with
+ten presets in four groups, described in the section The presets, and
+moves the latency label next to the version to make room for it.
+Parameters, identifiers and sound do not change: a project saved with 0.2
+opens and sounds the same. Version 0.2, compared with 0.1, only changed
+the name in Ableton, now without a number, and the code.
+
+\section{How it works}
+
+\subsection{The formants}
+
+A sung vowel is recognised by its formants: zones of the spectrum where
+throat and mouth reinforce the sound. Each formant has a frequency, a
+width and a level. The first two are almost enough on their own to tell
+the vowels apart, the others give the colour of the voice.
+
+The values come from the formant table of the Csound manual (appendix
+``Formant Values''), tenor voice. There are five formants per vowel, with
+the frequency in Hz, the bandwidth in Hz and the level in dB relative to
+the first.
+
+\begin{center}
+\small
+\begin{tabular}{l|rrrrr}
+       & F1 & F2 & F3 & F4 & F5 \\ \hline
+a  Hz  & 650 & 1080 & 2650 & 2900 & 3250 \\
+\phantom{a} dB  & 0 & $-6$ & $-7$ & $-8$ & $-22$ \\
+\phantom{a} width & 80 & 90 & 120 & 130 & 140 \\ \hline
+e  Hz  & 400 & 1700 & 2600 & 3200 & 3580 \\
+\phantom{e} dB  & 0 & $-14$ & $-12$ & $-14$ & $-20$ \\
+\phantom{e} width & 70 & 80 & 100 & 120 & 120 \\ \hline
+i  Hz  & 290 & 1870 & 2800 & 3250 & 3540 \\
+\phantom{i} dB  & 0 & $-15$ & $-18$ & $-20$ & $-30$ \\
+\phantom{i} width & 40 & 90 & 100 & 120 & 120 \\ \hline
+o  Hz  & 400 & 800 & 2600 & 2800 & 3000 \\
+\phantom{o} dB  & 0 & $-10$ & $-12$ & $-12$ & $-26$ \\
+\phantom{o} width & 40 & 80 & 100 & 120 & 120 \\ \hline
+u  Hz  & 350 & 600 & 2700 & 2900 & 3300 \\
+\phantom{u} dB  & 0 & $-20$ & $-17$ & $-14$ & $-26$ \\
+\phantom{u} width & 40 & 60 & 100 & 120 & 120 \\
+\end{tabular}
+\end{center}
+
+\subsection{The filter}
+
+The filter is a bank of five band-passes in parallel, one per formant.
+Each band-pass has its peak at 0 dB and is multiplied by the level of the
+table, as in Csound. The outputs of the five filters are added together.
+The filters are TPT state-variable filters: they stay stable even when
+frequency and width change at every sample.
+
+With the filters in parallel the skirt of one formant moves the peak of
+its neighbours a little. Without correction the F2 of the u would fall at
+614 Hz instead of 600. The plugin corrects the frequency of each filter
+until the peaks of the overall response fall on the frequencies of the
+table. In tests all peaks are on the frequency of the table within
+0.05 Hz. The level at the peaks, instead, is a little higher than that of
+the table where the neighbouring formant adds in: by 4.3 dB for the F2 of
+the u, which sits on the skirt of the F1, and below 1.5 dB for the other
+first three formants. These are the levels Csound also gives with the same
+table. A formant completely covered by its neighbour, like the F5 of the a
+and of the o, has no peak of its own and stays where it is.
+
+\subsection{Voice}
+
+Voice multiplies all the frequencies by $2^{\text{voice}/100}$, with the
+voice from $-100$ to $+100$. At 0 the factor is 1 and the formants are
+those of the table. At $+100$ they rise an octave, at $-100$ they drop an
+octave. The widths are multiplied by the same factor: the shape of the
+vowel stays the same and slides up or down on the octave scale.
+
+Real voices sit in a narrow range. In the classic measurements of Peterson
+and Barney (1952) women's formants are between 1.1 and 1.2 times those of
+men, children's between 1.25 and 1.45 times. A bass sits just below the
+tenor of the table. So the values read roughly like this:
+
+\begin{center}
+\begin{tabular}{rll}
+voice & factor & \\ \hline
+$-10$ & 0.93 & towards a bass \\
+0 & 1.00 & adult man, tenor \\
+$+25$ & 1.19 & towards a woman \\
+$+50$ & 1.41 & towards a child \\
+$-100$, $+100$ & 0.5, 2 & no real voice \\
+\end{tabular}
+\end{center}
+
+The factor changes only the height of the formants, not the note of the
+incoming sound. No formant goes above 0.45 times the sample rate: at
+44.1 kHz the limit is 19.8 kHz and is never reached, at 22.05 kHz it would
+be 9.9 kHz.
+
+\subsection{Sharpness}
+
+Sharpness multiplies the widths by $2^{(50-n)/25}$, with $n$ from 0 to
+100. At 50 the widths are those of the table. At 100 they are a quarter:
+the formants are narrow and resonant, the vowels marked and a little
+whistling. At 0 they are four times: the formants widen and the vowels
+soften, almost to the point of disappearing. In tests the F1 of the i
+measures 40 Hz at $-3$ dB with Sharpness 50, 10.1 Hz with 100, 158 Hz with
+0.
+
+\subsection{Glides and jumps}
+
+A vowel with \texttt{\textasciitilde} arrives gliding from the previous
+vowel. Frequencies and widths move on a logarithmic scale, levels in dB,
+in a straight line from the start of the step. The glide lasts the part of
+the step given by Glide: 100\% makes it last the whole step, 50\% half. In
+tests with a u gliding from the a the F2 passes halfway through the glide
+at 794 Hz, against the 793 Hz of the midpoint, and gets within 1\% of the
+u 1 ms after the expected time.
+
+A vowel without \texttt{\textasciitilde} jumps. The jump is smoothed over
+about 4 ms, so no click is heard. In tests on a sawtooth at 110 Hz the
+jump leaves no click: the high energy at the transitions stays below that
+of the steady sound.
+
+\subsection{Steps without filter}
+
+An \texttt{s} step of the times lets the clean sound through. The filter
+fades out in 5 ms from the start of the step and comes back in the 5 ms
+before the next step, so the next step already begins with its full vowel.
+Between the two fades the original sound comes out, identical to the
+sample. Several \texttt{s} steps in a row count as a single clean stretch.
+An \texttt{s} step does not use up a vowel of the vowels row.
+
+\subsection{Compensation}
+
+A formant filter lets only a few narrow zones of the spectrum through, so
+the sound comes out much lower than the original. Compensation raises the
+output of the filter to bring it back close to the starting level.
+
+The calculation is done on pink noise, which has the same energy in every
+octave. A band-pass with peak 1, frequency $f$ and width $B$ lets through
+about $\tfrac{\pi}{2}\,B/f$ of the energy per unit of logarithm. Between
+20 Hz and 20 kHz the noise has $\ln 1000$ units. The energy ratio of the
+bank is therefore
+
+\[ r = \frac{\sum_i g_i^2\, \tfrac{\pi}{2}\, B_i / f_i}{\ln 1000} \]
+
+with $g_i$ the level of the formant. The gain is $1/\sqrt{r}$, plus
+1.4 dB. The calculation ignores that between two close formants the
+filters subtract from each other a little: the 1.4 dB are the average loss
+measured on pink noise. With Voice the ratio $B/f$ stays the same, so the
+compensation does not change.
+
+For safety the gain never exceeds $+12$ dB. With low Sharpness that is
+enough: with Sharpness 0 it takes from $+9$ to $+11$ dB and the output
+stays within 0.7 dB of the original. With Sharpness 50 it would take about
+$+16$ dB, so the output stays 3 to 5 dB below the original; with Sharpness
+100 it would take about $+22$ dB and it stays 9 to 12 dB below. In those
+cases raise the Volume, which goes up to $+12$ dB. The ceiling is there
+because a pure note falling right on a narrow formant, with a higher gain,
+could come out up to 19 dB above 0 dBFS.
+
+The compensation is approximate: a sound with few harmonics can come out
+louder or softer than pink noise, depending on where they fall relative to
+the formants. On a sawtooth at 110 Hz with Sharpness 50, for example, it
+stays between 2 and 6 dB below the original.
+
+\subsection{Safety limiter}
+
+At the end of the chain there is a limiter that is always on and cannot be
+switched off. When a peak exceeds $-1$ dBFS it lowers the whole output at
+once as much as needed, and then comes back up in about 100 ms. The two
+channels go down together, so the stereo image does not move. Below
+$-1$ dBFS it does nothing: the sound comes out identical. It adds no
+latency. In any case the output never goes above 0 dBFS.
+
+The limiter is a protection, not an effect. If you hear it working often,
+that is if the sound drops in jerks on the strong hits, lower the Volume or
+the Sharpness.
+
+\section{The controls}
+
+\begin{description}
+\item[Preset] at the top right, chooses one of the presets described in
+  the section The presets. Initial restores all the starting values and
+  rows. A preset leaves Mix, Volume, Compensation and Start as they are,
+  and the name of the chosen preset is saved with the project together
+  with the values.
+\item[Voice] from $-100$ to $+100$, starting at 0. Shifts all the formants
+  by $2^{\text{voice}/100}$. Next to the controls a line gives the factor
+  and which voice it resembles.
+\item[Sharpness] from 0 to 100\%, starting at 50\%. Higher, narrower
+  formants and more marked vowels.
+\item[Glide] from 1 to 100\%, starting at 100\%. What part of the step a
+  \texttt{\textasciitilde} glide lasts.
+\item[Mix] how much of the filtered sound comes out, from 0 to 100\%,
+  starting at 100\%. At 0\% the original comes out.
+\item[Volume] the volume of the whole output, from $-24$ to $+12$ dB,
+  starting at 0 dB. It also applies to the clean sound of the \texttt{s}
+  steps and of Start off.
+\item[Compensation] on at the start. Raises the filter to keep the level
+  close to the original, as explained above. Off, the first formant comes
+  out at 0 dB and the rest lower.
+\item[Start], \textbf{Start quantize}, \textbf{Reference} described
+  further on.
+\end{description}
+
+Mix and Volume move smoothed over 10 ms. Voice and Sharpness go through
+the same smoothing as the jumps between vowels, so they can be automated
+without jerks.
+
+\textbf{Names in Ableton.} The names Ableton shows in the parameter view
+and in automations are at most 14 characters long, so they are not cut.
+In Vowels all the names fit whole.
+
+\textbf{Order in Ableton.} Since 0.4 the parameters appear in Ableton in
+the order of the interface, from top to bottom and from left to right:
+Voice, Sharpness, Glide, Mix, Volume, Start, Start quantize, Reference and
+Compensation. Each parameter's identifier is its position in the list: 0,
+1, 2 and so on, with Bypass at the end. Ableton saves automations and
+mappings with this number, which is why a new parameter, in a future
+version, will always go at the end of the list and no parameter will be
+removed. Automations and mappings made with versions before 0.4 have to be
+redone once. With Configure you still choose which parameters to show.
+
+\section{The rows}
+
+There are two rows: times and vowels. Each row repeats on its own, so if
+they have different lengths they drift against each other and the full
+combination repeats only after many steps. Under each row there is a
+fixed reminder of the symbols valid there, and under that the translation
+of what the plugin has understood, element by element. Invalid elements
+are written in red with the reason, and are ignored until you correct
+them. A symbol placed in the wrong row says so: a vowel in the times
+explains that vowels go in their own row, a number in the vowels explains
+that numbers go in the times row. A row is applied with Enter or by
+leaving the field. If it contains no valid element the previous row stays.
+
+\subsection{Times}
+
+When the vowel changes, in sixteenths, with the notation common to all the
+plugins.
+
+\begin{description}
+\item[numbers] sixteenths: \texttt{4} is one beat in 4/4, \texttt{2} an
+  eighth, \texttt{1} a sixteenth;
+\item[fractions] \texttt{1/2} is a thirty-second;
+\item[\texttt{t}] triplet: \texttt{2t} is two sixteenths in triplet, that
+  is $1\tfrac{1}{3}$ of a sixteenth;
+\item[\texttt{s}] step without filter: for that step the clean sound comes
+  out. It does not use up a vowel.
+\end{description}
+
+\begin{verbatim}
+4 4 2 2 4        the starting times, a cycle of 16/16
+2                a vowel every eighth
+3 3 2            the 3, 3, 2 cycle in sixteenths
+4 4s             one bar half spoken and half clean
+2t 2t 2t 4       three triplet vowels and a long one
+\end{verbatim}
+
+The summary line writes the length of the cycle with the unit explicit,
+for example ``cycle 16/16'' or ``cycle 7⅓/16'' if there are fractions.
+
+\subsection{Vowels}
+
+The vowels are \texttt{a e i o u}. They can be separated by spaces or
+written together: \texttt{a o i u} and \texttt{aoiu} are the same row.
+Capitals and accented vowels are valid too: \texttt{è} is an \texttt{e}.
+
+A \texttt{\textasciitilde} before the vowel makes it arrive gliding from
+the previous vowel, for example \texttt{a o i \textasciitilde u}. In a
+vowel on its own the \texttt{\textasciitilde} can also go after:
+\texttt{u\textasciitilde} counts as \texttt{\textasciitilde u}. Between
+vowels written together it goes before the one being glided to:
+\texttt{a\textasciitilde o} is an a and then an o gliding from the a.
+
+\begin{verbatim}
+a o i ~u e       the starting vowels
+~a ~e ~i ~o ~u   always moving, without jumps
+u ~a             "wah", like a spoken wah
+i a              two vowels against a times row of three
+\end{verbatim}
+
+The translation also says when the two rows line up again. With the times
+\texttt{4 4 4} and the vowels \texttt{a i} the first cycle says a, i, a,
+the second i, a, i: the rows line up again after 2 time cycles, 24/16.
+
+\section{Start}
+
+Start decides where the pattern begins, as in all the pattern plugins.
+
+\begin{description}
+\item[Start] off lets the clean sound through, with only the Volume. The
+  filter fades out in 10 ms. By drawing the Start automation in Ableton
+  you decide where the voice comes in in each section. When switched on
+  the filter comes back in 10 ms, already on the vowel of the step.
+\item[Start quantize] None, 1/16 or 1 bar. Switching on is snapped to the
+  next subdivision, so it starts in time even if the automation line does
+  not fall exactly on the grid. The starting value is 1/16.
+\item[Reference] with \emph{Song} the steps are counted from the start of
+  the song, and switching off and on does not move the grid: when switched
+  on you enter the step the song is playing. With \emph{Start} the first
+  step begins at the moment Start is switched on. The starting value is
+  Song.
+\end{description}
+
+Before the pattern starts the sound passes clean. When the transport is
+stopped the pattern keeps running on an internal clock, at the song's
+tempo, so you can try the sound even without starting Ableton.
+
+\section{The drawing}
+
+At the top there is the current response of the filter: frequency
+horizontally, from 50 Hz to 12 kHz, and dB vertically. It is the response
+of the bank without compensation, so the first formant sits close to 0 dB.
+Each formant has a dot on its peak, with its number. The first two also
+have the frequency written, the caption writes all five together with the
+compensation. On the right there is the name of the vowel, large. During a
+glide there are the two vowels and how far along it is. In an \texttt{s}
+step there is an s and the curve becomes lighter.
+
+At the bottom there is the pattern. The first row is the steps of the
+times, as wide as they last, with the vowel each step gets in this cycle:
+with drifting rows it changes from one cycle to the next. The \texttt{s}
+steps are empty, with a dash. The second row is the vowels row, with a
+diagonal on the gliding vowels. The current step and vowel are outlined.
+
+\section{The presets}
+
+The presets are chosen from the Preset menu at the top right, divided into
+four groups: Basic, Voices, Rock, Microsounds. There are ten, and the
+first, Initial, restores all the starting values and rows.
+
+A preset sets the filter and the rows: Voice, Sharpness, Glide, the times
+and the vowels. It does not touch Mix, Volume, Compensation, Start, Start
+quantize and Reference, because they depend on how you use the plugin in
+the track. Every parameter that changes reaches Ableton as if you had
+turned its knob, so Ableton's parameter view shows the new values at once.
+
+The name of the chosen preset is saved with the project. When you reopen
+the project the preset is not applied again: the saved values and rows
+apply, including those you changed by hand after choosing it, and the
+menu shows the name of the last preset chosen. A project saved before 0.5
+shows the English name of the preset. The presets are not visible to
+Ableton as programs, so Ableton cannot change them on its own. A preset
+you like, even modified, can be saved as an Ableton preset with the
+device's save button.
+
+The levels were checked with Mix at 100\%, Volume at 0\,dB and
+Compensation on, the starting values, and with a guitar, drums, a pure sine
+and a synthetic voice at $-9$\,dBFS peak. No preset goes above
+$-1$\,dBFS, where the safety limiter starts working. With narrow formants
+as in Giant and Whistle the average volume drops, because the filter lets
+little through.
+
+Basic has the starting vowels in three variants: always moving, the spoken
+wah ``u-a'' on the beat and two vowels against three times. Voices shifts
+the formants towards a child, towards a giant or beyond any real voice.
+Rock makes the guitar talk or the drums sing. Microsounds narrows the
+formants down to a tuned whistle. In the middle column there are the two
+rows and, when they are not the starting ones, Voice, Sharpness and Glide.
+
+\subsection{Basic}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{4.8cm}>{\raggedright\arraybackslash}p{6.4cm}}
+Preset & Settings & What it does \\
+\hline
+Initial & times \texttt{4 4 2 2 4}\newline vowels \texttt{a o i \textasciitilde{}u e} & the starting values: five vowels in 4 4 2 2 4, with the u arriving gliding \\
+Always moving & times \texttt{8}\newline vowels \texttt{\textasciitilde{}a \textasciitilde{}e \textasciitilde{}i \textasciitilde{}o \textasciitilde{}u} & a new vowel every half bar, always gliding: the filter is never still \\
+Wah on the beat & times \texttt{4}\newline vowels \texttt{u \textasciitilde{}a}\newline sharpness 60\% & on every beat a u that glides open into an a: a spoken wah in time \\
+Three against two & times \texttt{4 4 4}\newline vowels \texttt{a i}\newline sharpness 55\% & two vowels against three equal times: the rows line up again every two cycles \\
+\end{longtable}
+
+\subsection{Voices}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{4.8cm}>{\raggedright\arraybackslash}p{6.4cm}}
+Preset & Settings & What it does \\
+\hline
+Child & starting rows\newline voice $+50$ & the starting vowels with the formants raised towards those of a child \\
+Giant & starting rows\newline voice $-60$, sharpness 80\% & the starting vowels with the formants lowered and narrow: a huge, dark voice \\
+Impossible voice & times \texttt{2 2 2 2t 2t 2t}\newline vowels \texttt{i a \textasciitilde{}u}\newline voice $+100$, sharpness 60\% & formants an octave up, three eighths and three triplets: no real voice speaks like this \\
+\end{longtable}
+
+\subsection{Rock}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{4.8cm}>{\raggedright\arraybackslash}p{6.4cm}}
+Preset & Settings & What it does \\
+\hline
+Talking guitar & times \texttt{2 2 2 1s 1}\newline vowels \texttt{a e i o u}\newline sharpness 65\% & five vowels in eighths with one step without filter: the guitar says a e i o u \\
+Singing drums & times \texttt{1 1 2}\newline vowels \texttt{u a i e}\newline sharpness 70\% & u, a, i, e in sixteenths and eighths on drums: each hit takes a vowel \\
+\end{longtable}
+
+\subsection{Microsounds}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{4.8cm}>{\raggedright\arraybackslash}p{6.4cm}}
+Preset & Settings & What it does \\
+\hline
+Whistle & times \texttt{1}\newline vowels \texttt{i u}\newline voice $+80$, sharpness 100\% & very narrow high formants alternating in sixteenths: the sound becomes a tuned whistle \\
+\end{longtable}
+
+\section{Examples}
+
+The audio examples of this version are synthetic, at 100 bpm, with the
+original alongside. Each file is brought to the same peak.
+
+\begin{verbatim}
+vocali_synth                 times 4 4 2 2 4, vowels a o i ~u e
+vocali_synth_scivolate       times 8, vowels ~a ~e ~i ~o ~u
+vocali_synth_voce_bambino    as vocali_synth, voice +50
+vocali_synth_voce_gigante    as vocali_synth, voice -60, sharpness 80
+vocali_synth_voce_impossibile  times 2 2 2 2t 2t 2t, vowels i a ~u,
+                             voice +100, sharpness 60
+vocali_synth_accordi         times 3 3 2 4s 4, vowels o ~a e ~i u,
+                             glide 50%
+vocali_chitarra              times 2 2 2 1s 1, vowels a e i o u,
+                             sharpness 65
+vocali_batteria              times 1 1 2, vowels u a i e,
+                             sharpness 70, mix 85%
+vocali_rumore_sussurro       times 4, vowels a ~e ~i ~o ~u,
+                             sharpness 75
+\end{verbatim}
+
+\section{Known limits}
+
+\begin{itemize}
+\item There is only one table, the tenor's. The other voices are obtained
+  by shifting all the formants together with Voice. Real voices do not
+  all shift the same way, so a woman or a child made like this are an
+  approximation.
+\item The filter gives the resonances of the voice, not the voice. On a
+  sound with few harmonics or with harmonics far from the formants the
+  vowels are barely heard. A sawtooth, a full chord or a noise give the
+  clearest vowels.
+\item The compensation is calculated on pink noise and reaches at most
+  $+12$ dB. With high Sharpness the output is lower than the original, and
+  on other sounds the level may differ by a few dB.
+\item The safety limiter acts without look-ahead: on a peak well above
+  $-1$ dBFS it lowers the volume at once, and that first instant may be
+  heard as a slight snap.
+\item With high Sharpness and very high or very low Voice the narrow
+  formants may whistle on a note that hits them squarely.
+\item The grid of the steps is counted from the start of the song and not
+  from the start of the bar: with time signature changes the pattern does
+  not realign to the bar.
+\item Without quantization, switching Start on is only as precise as the
+  audio block Ableton passes to the plugin.
+\end{itemize}
+
+\end{document}
